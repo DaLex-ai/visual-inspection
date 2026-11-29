@@ -1,0 +1,42 @@
+x-service: &service
+  image: ${INSPECTION_IMAGE:-visual-inspection:local}
+  build: .
+  environment:
+    INSPECTION_DATABASE_URL: postgresql://inspection:${POSTGRES_PASSWORD:-inspection-local}@db:5432/inspection
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: inspection
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-inspection-local}
+      POSTGRES_DB: inspection
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U inspection -d inspection"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - database:/var/lib/postgresql/data
+
+  api:
+    <<: *service
+    ports:
+      - "127.0.0.1:${INSPECTION_PORT:-8000}:8000"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+      interval: 4s
+      timeout: 5s
+      retries: 15
+
+  worker:
+    <<: *service
+    command: [python, -m, lab03.worker]
+    volumes:
+      - ./model-assets:/model-assets:ro
+
+volumes:
+  database:

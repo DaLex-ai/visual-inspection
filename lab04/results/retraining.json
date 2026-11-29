@@ -1,0 +1,24 @@
+{
+  "device": "cpu",
+  "torch_version": "2.8.0+cpu",
+  "equal_configuration_fields": {
+    "seed": true,
+    "epochs": true,
+    "thresholds_by_part": true,
+    "reason_margins": true,
+    "normalizers": true,
+    "alarm_thresholds": true,
+    "best_epoch": true,
+    "validation_center_metrics": true,
+    "validation_exact_count": true,
+    "loss_history": true,
+    "label_sha256": true
+  },
+  "maximum_absolute_tensor_difference": {
+    "detector": 0.0,
+    "patch": 0.0
+  },
+  "training_seconds": 103.33744087600007,
+  "training_labels_sha256": "cc76ae3b6fcecd9ef32f0fa2c910b43412e5822089b6320c41e1bc429b7cfb41",
+  "development_manifest_sha256": "53f723a94dd038e6c06320437d78287de9b3119ac196da091120cbedeaf7d920"
+}

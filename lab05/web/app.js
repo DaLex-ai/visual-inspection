@@ -1,0 +1,351 @@
+"use strict";
+
+const get = (id) => document.getElementById(id);
+const recipe = get("recipe");
+const run = get("run");
+const image = get("preview-image");
+const frame = get("preview-frame");
+const overlay = get("evidence-layer");
+const heatToggle = get("heat-toggle");
+const pointsToggle = get("points-toggle");
+const labels = {
+  long_screw: ["Длинный винт", "длинного винта", "#6ffbe8", 1],
+  short_screw: ["Короткий винт", "короткого винта", "#ffe28a", 1],
+  nut: ["Гайка", "гайки", "#6fed83", 2],
+  washer: ["Шайба", "шайбы", "#ff9adb", 2],
+};
+const recipes = {bottle: "Бутылка", screw_bag: "Комплект деталей"};
+const sources = {bottle: "· синтетика", screw_bag: "· синтетика"};
+const stateLabels = {pass: "Тревоги нет", needs_review: "Нужна проверка"};
+const number = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 3});
+let currentPhoto = null;
+let result = null;
+let heatLayer = null;
+let request = null;
+let jobId = null;
+let idempotencyKey = null;
+let selection = 0;
+let photoUrl = null;
+
+function status(kind, title, message) {
+  const element = get("status");
+  element.className = "status " + kind;
+  element.textContent = title;
+  get("message").textContent = message;
+}
+
+function clearResult() {
+  result = null;
+  heatLayer = null;
+  jobId = null;
+  idempotencyKey = null;
+  request?.abort();
+  request = null;
+  get("report").hidden = true;
+  get("evidence-bar").hidden = true;
+  draw();
+  status("idle", "Ожидает проверки", "Нажми «Проверить снимок». Здесь появятся результат и возможные причины.");
+  run.disabled = !currentPhoto;
+}
+
+function displayPhoto(file, example) {
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  currentPhoto = {file, example};
+  clearResult();
+  photoUrl = URL.createObjectURL(file);
+  image.src = photoUrl;
+  frame.hidden = false;
+  get("preview-placeholder").hidden = true;
+  get("photo-label").textContent = example ? "Демонстрационный снимок " + sources[recipe.value] : file.name;
+}
+
+async function loadExample() {
+  const token = ++selection;
+  currentPhoto = null;
+  clearResult();
+  frame.hidden = true;
+  get("preview-placeholder").hidden = false;
+  get("photo-label").textContent = "Загрузка примера…";
+  const name = recipe.value + ".png";
+  try {
+    const response = await fetch("/ui-examples/" + name);
+    if (!response.ok) throw new Error("Файл примера недоступен.");
+    const blob = await response.blob();
+    if (token === selection) displayPhoto(new File([blob], name, {type: "image/png"}), true);
+  } catch (error) {
+    if (token === selection) {
+      get("photo-label").textContent = "Выбери фотографию";
+      status("error", "Пример не загрузился", error.message);
+    }
+  }
+}
+
+function acceptFile(file) {
+  if (!file) return;
+  ++selection;
+  if (!/\.(png|jpe?g)$/i.test(file.name) && !["image/png", "image/jpeg"].includes(file.type)) {
+    status("error", "Формат не поддерживается", "Выбери PNG или JPEG.");
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    status("error", "Файл слишком большой", "Максимальный размер фотографии — 5 МБ.");
+    return;
+  }
+  displayPhoto(file, false);
+}
+
+async function updateConnection() {
+  const dot = get("connection-dot");
+  try {
+    const response = await fetch("/health", {cache: "no-store"});
+    if (!response.ok) throw new Error();
+    get("connection-label").textContent = "API подключён";
+    dot.className = "online";
+  } catch {
+    get("connection-label").textContent = "API недоступен";
+    dot.className = "offline";
+  }
+}
+
+async function jsonResponse(response) {
+  if (!response.ok) {
+    if (response.status === 429) throw new Error("Очередь заполнена. Повтори запрос через несколько секунд.");
+    if (response.status === 422) throw new Error("Сервис не смог прочитать фото. Проверь формат и содержимое.");
+    throw new Error("Сервис вернул HTTP " + response.status + ".");
+  }
+  return response.json();
+}
+
+function renderReasons(reasons, statusName) {
+  const list = get("reasons");
+  list.replaceChildren();
+  if (reasons.length === 0) {
+    const item = document.createElement("li");
+    item.textContent = statusName === "pass" ? "Причин для тревоги не указано" : "Причина не определена";
+    list.append(item);
+    return;
+  }
+  for (const reason of reasons) {
+    const item = document.createElement("li");
+    const hint = document.createElement("small");
+    const match = /^(\d+)_(additional|missing)_(.+?)s?$/.exec(reason.code);
+    const part = match && labels[match[3]];
+    item.textContent = part ? (
+      match[2] === "missing" ? "Не хватает " + part[1] : "Лишняя деталь · " + part[0].toLowerCase()
+    ) + (match[1] === "1" ? "" : " · " + match[1] + " шт.") : reason.code.replaceAll("_", " ");
+    hint.textContent = reason.evidence?.kind === "whole_package" ? "Область проверки — весь комплект." :
+      "Центры деталей этого типа показаны на фото.";
+    item.append(hint);
+    list.append(item);
+  }
+}
+
+function renderCounts(counts) {
+  const body = get("counts");
+  body.replaceChildren();
+  get("counts-block").hidden = Object.keys(counts).length === 0;
+  for (const [part, amount] of Object.entries(counts)) {
+    const info = labels[part];
+    if (!info) continue;
+    const row = document.createElement("tr");
+    for (const value of [info[0], amount, info[3]]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    const marker = document.createElement("span");
+    marker.className = "part-dot";
+    marker.style.backgroundColor = info[2];
+    marker.setAttribute("aria-hidden", "true");
+    row.children[0].prepend(marker);
+    if (amount !== info[3]) row.children[1].className = "difference";
+    body.append(row);
+  }
+}
+
+function showResult(row) {
+  result = row.result;
+  const needsReview = result.status === "needs_review";
+  status(needsReview ? "review" : "pass", stateLabels[result.status], needsReview ?
+    "Модель отметила снимок для ручной проверки." :
+    "Балл ниже порога тревоги для этой версии модели.");
+  renderReasons(result.reasons, result.status);
+  renderCounts(result.counts);
+  const metric = ("combined" in result.scores) ? "combined" : "local";
+  get("score").textContent = number.format(result.scores[metric]) + " / " + number.format(result.thresholds[metric]);
+  get("duration").textContent = number.format(result.inference_ms) + " мс";
+  get("version").textContent = row.model_version;
+  get("raw-link").href = "/v1/inspections/" + row.id;
+  get("report").hidden = false;
+  get("evidence-bar").hidden = !result.local_heatmap;
+  get("points-control").hidden = !result.coordinates;
+  const list = get("history-list");
+  if (!Array.from(list.children).some((li) => li.dataset.id === row.id)) {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    const stamp = document.createElement("small");
+    const link = document.createElement("a");
+    item.dataset.id = row.id;
+    name.textContent = recipes[row.recipe] + " · " + stateLabels[result.status];
+    stamp.textContent = new Date(row.finished_at * 1000).toLocaleTimeString("ru-RU", {hour: "2-digit", minute: "2-digit"});
+    link.href = "/v1/inspections/" + row.id;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "JSON ↗";
+    item.append(name, stamp, link);
+    list.prepend(item);
+    if (list.children.length > 8) list.lastChild.remove();
+  }
+  get("history-panel").hidden = false;
+  prepareHeatmap(result.local_heatmap);
+  draw();
+}
+
+function prepareHeatmap(data) {
+  heatLayer = null;
+  if (!data) return;
+  const source = new Image();
+  const forResult = result;
+  source.onload = () => {
+    if (result !== forResult) return;
+    const layer = document.createElement("canvas");
+    layer.width = data.width;
+    layer.height = data.height;
+    const context = layer.getContext("2d", {willReadFrequently: true});
+    context.drawImage(source, 0, 0);
+    const pixels = context.getImageData(0, 0, layer.width, layer.height);
+    const palette = [[107, 55, 196], [238, 99, 65], [255, 219, 89]];
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const value = pixels.data[i] / 255;
+      const span = Math.min(1, Math.floor(value * 2));
+      const blend = value * 2 - span;
+      for (let channel = 0; channel < 3; channel += 1) {
+        pixels.data[i + channel] = palette[span][channel] * (1 - blend) + palette[span + 1][channel] * blend;
+      }
+      pixels.data[i + 3] = Math.max(0, (value - 0.16) / 0.84) * 190;
+    }
+    context.putImageData(pixels, 0, 0);
+    heatLayer = layer;
+    draw();
+  };
+  source.src = "data:image/png;base64," + data.png_base64;
+}
+
+function draw() {
+  const width = frame.clientWidth;
+  const height = frame.clientHeight;
+  if (!width || !height) return;
+  const dpr = window.devicePixelRatio || 1;
+  overlay.width = Math.max(1, Math.round(width * dpr));
+  overlay.height = Math.max(1, Math.round(height * dpr));
+  if (!result || !image.naturalWidth) return;
+  const context = overlay.getContext("2d");
+  context.scale(dpr, dpr);
+  const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+  const w = image.naturalWidth * scale;
+  const h = image.naturalHeight * scale;
+  const x = (width - w) / 2;
+  const y = (height - h) / 2;
+  if (heatLayer && heatToggle.checked) context.drawImage(heatLayer, x, y, w, h);
+  get("legend").hidden = !heatToggle.checked;
+  if (!result.coordinates || !pointsToggle.checked) return;
+  context.lineWidth = 2.2;
+  for (const [part, positions] of Object.entries(result.parts)) {
+    context.strokeStyle = labels[part]?.[2] || "#ffffff";
+    for (const point of positions) {
+      context.beginPath();
+      context.arc(x + w * point.x / result.coordinates.width,
+        y + h * point.y / result.coordinates.height, 6, 0, Math.PI * 2);
+      context.stroke();
+    }
+  }
+}
+
+async function inspect() {
+  if (!currentPhoto || request) return;
+  const operation = new AbortController();
+  request = operation;
+  const signal = operation.signal;
+  const deadline = setTimeout(() => operation.abort("timeout"), 65000);
+  run.disabled = true;
+  get("report").hidden = true;
+  get("evidence-bar").hidden = true;
+  result = null;
+  heatLayer = null;
+  draw();
+  status("wait", "Отправка снимка", "Загружаю фотографию в сервис.");
+  const data = new FormData();
+  data.append("recipe", recipe.value);
+  data.append("image", currentPhoto.file);
+  try {
+    if (!jobId) {
+      idempotencyKey ||= crypto.randomUUID();
+      const accepted = await fetch("/v1/inspections", {method: "POST", body: data, signal,
+        headers: {"Idempotency-Key": idempotencyKey}}).then(jsonResponse);
+      if (signal.aborted || request !== operation) return;
+      jobId = accepted.job_ids[0];
+    }
+    while (!signal.aborted) {
+      const row = await fetch("/v1/inspections/" + jobId, {cache: "no-store", signal}).then(jsonResponse);
+      if (signal.aborted || request !== operation) return;
+      if (row.state === "succeeded") {
+        showResult(row);
+        jobId = null;
+        idempotencyKey = null;
+        return;
+      }
+      if (row.state === "failed") {
+        jobId = null;
+        idempotencyKey = null;
+        throw new Error("Обработка не удалась. Можно отправить снимок ещё раз.");
+      }
+      if (row.state === "running") {
+        status("wait", "Модель обрабатывает фото", "Вычисляю баллы и визуальные признаки.");
+      } else {
+        status("wait", "Снимок в очереди", "Ожидаю свободный CPU-воркер.");
+      }
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    }
+  } catch (error) {
+    if (!signal.aborted && request === operation) status("error", "Проверку не удалось завершить", error.message);
+  } finally {
+    clearTimeout(deadline);
+    if (request === operation) {
+      if (signal.reason === "timeout") {
+        status("error", "Сервис долго обрабатывает фото", "Повтори проверку, чтобы получить результат существующей задачи.");
+      }
+      request = null;
+      run.disabled = !currentPhoto;
+    }
+  }
+}
+
+get("upload-button").addEventListener("click", () => get("file").click());
+get("file").addEventListener("change", (event) => {
+  acceptFile(event.target.files[0]);
+  event.target.value = "";
+});
+get("example-button").addEventListener("click", loadExample);
+recipe.addEventListener("change", () => {
+  if (!currentPhoto || currentPhoto.example) loadExample();
+  else clearResult();
+});
+run.addEventListener("click", inspect);
+heatToggle.addEventListener("change", draw);
+pointsToggle.addEventListener("change", draw);
+image.addEventListener("load", draw);
+new ResizeObserver(draw).observe(frame);
+const dropZone = get("drop-zone");
+dropZone.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  dropZone.classList.add("drag");
+});
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag"));
+dropZone.addEventListener("drop", (event) => {
+  event.preventDefault();
+  dropZone.classList.remove("drag");
+  acceptFile(event.dataTransfer.files[0]);
+});
+updateConnection();
+setInterval(updateConnection, 10000);
+loadExample();

@@ -10,15 +10,26 @@ import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
+from PIL import Image, ImageFilter
 from playwright.sync_api import expect, sync_playwright
 
 from lab03.config import PROJECT
+from lab03.quality import THRESHOLD_VARIABLES, sharpness
 from lab05.launch import stop
 
 
 def check(output, screenshot, chromium=None):
     with TemporaryDirectory(prefix="inspection-browser-") as temporary:
         work = Path(temporary)
+        clear = PROJECT / "lab03/examples/screw_bag.png"
+        blurred = work / "blurred.png"
+        with Image.open(clear) as source:
+            degraded = source.filter(ImageFilter.GaussianBlur(radius=0.012 * min(source.size)))
+            degraded.save(blurred)
+            demo_threshold = (sharpness(source) + sharpness(degraded)) / 2
+        environment = os.environ.copy()
+        environment.pop(THRESHOLD_VARIABLES["bottle"], None)
+        environment[THRESHOLD_VARIABLES["screw_bag"]] = str(demo_threshold)
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
@@ -35,7 +46,7 @@ def check(output, screenshot, chromium=None):
                     str(work / "checks.sqlite3"),
                 ],
                 cwd=PROJECT,
-                env=os.environ.copy(),
+                env=environment,
                 stdout=logs,
                 stderr=logs,
             )
@@ -73,7 +84,7 @@ def check(output, screenshot, chromium=None):
                     page.locator("#recipe").select_option("screw_bag")
                     expect(page.locator("#photo-label")).to_contain_text("синтетика")
                     # Exercise actual file upload after changing the model.
-                    page.locator("#file").set_input_files(str(PROJECT / "lab03/examples/screw_bag.png"))
+                    page.locator("#file").set_input_files(str(clear))
                     expect(page.locator("#photo-label")).to_have_text("screw_bag.png")
                     run.click()
                     expect(page.locator("#report")).to_be_visible(timeout=20000)
@@ -118,6 +129,25 @@ def check(output, screenshot, chromium=None):
                             file=sys.stderr,
                         )
                         raise
+                    page.locator("#file").set_input_files(str(blurred))
+                    run.click()
+                    expect(page.locator("#status")).to_have_text("Нужна пересъёмка", timeout=20000)
+                    expect(page.locator("#score-label")).to_have_text("Резкость / порог")
+                    expect(page.locator("#report")).to_be_visible()
+                    expect(page.locator("#evidence-bar")).to_be_hidden()
+                    expect(page.locator("#reasons-block")).to_be_hidden()
+                    expect(page.locator("#history-list li")).to_have_count(3)
+                    retake_route = page.locator("#raw-link").get_attribute("href")
+                    assert retake_route is not None
+                    retake = page.request.get(retake_route).json()["result"]
+                    assert retake["status"] == "retake_required" and not retake["quality"]["passed"]
+                    assert "inference_ms" not in retake
+
+                    page.locator("#file").set_input_files(str(clear))
+                    run.click()
+                    expect(page.locator("#evidence-bar")).to_be_visible(timeout=20000)
+                    expect(page.locator("#reasons-block")).to_be_visible()
+                    expect(page.locator("#score-label")).to_have_text("Балл / порог")
                     assert not errors, errors
                     browser.close()
             except Exception:
@@ -125,7 +155,15 @@ def check(output, screenshot, chromium=None):
                 print(log_path.read_text(encoding="utf-8"), file=sys.stderr)
                 raise
             finally:
-                stop(process)
+                if sys.platform == "win32" and process.poll() is None:
+                    subprocess.run(
+                        ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                        capture_output=True,
+                        check=True,
+                    )
+                    process.wait(timeout=5)
+                else:
+                    stop(process)
 
     report = {
         "browser": "Chromium",
@@ -137,6 +175,7 @@ def check(output, screenshot, chromium=None):
             "mobile layout without horizontal scrolling",
             "session history",
             "raw API result link",
+            "blurred photo retake followed by a clear photo",
         ],
         "versions": {"bottle": bottle_result["model_version"], "screw_bag": kit_result["model_version"]},
         "kit_reasons": [item["code"] for item in kit_result["result"]["reasons"]],

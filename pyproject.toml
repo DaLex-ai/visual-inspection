@@ -64,7 +64,7 @@ testpaths = ["tests", "lab03"]
 
 [tool.coverage.run]
 branch = true
-source = ["visual_inspection", "lab03.api"]
+source = ["visual_inspection", "lab03.api", "lab03.quality"]
 
 [tool.coverage.report]
 show_missing = true

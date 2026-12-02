@@ -1,0 +1,79 @@
+name: Verify and publish
+on:
+  pull_request:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: inspection
+          POSTGRES_PASSWORD: inspection
+          POSTGRES_DB: inspection
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U inspection" --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      TEST_POSTGRES_DSN: postgresql://inspection:inspection@localhost:5432/inspection
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065b
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.13.9
+      - run: uv sync --locked
+      - run: uv run --locked pre-commit run --all-files
+      - run: uv run --locked pytest --cov --cov-report=term-missing --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+
+  image:
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build image
+        run: docker compose build api
+      - name: Smoke-test the built image against Postgres
+        run: |
+          docker compose up -d --wait db api
+          curl --fail --silent http://127.0.0.1:8000/healthz
+          curl --fail --silent http://127.0.0.1:8000/api/v1/version
+          curl --fail --silent http://127.0.0.1:8000/api/v1/health
+      - name: Publish validated image
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/visual-inspection-platform' || startsWith(github.ref, 'refs/tags/v'))
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          is_release=false
+          if [[ "${GITHUB_REF_TYPE}" == tag ]]; then
+            version="$(docker compose exec -T api python -c 'from visual_inspection.version import version; print(version())')"
+            test "${GITHUB_REF_NAME}" = "v${version}"
+            is_release=true
+          fi
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag visual-inspection:local "$image:sha-$GITHUB_SHA"
+          docker push "$image:sha-$GITHUB_SHA"
+          docker buildx imagetools inspect "$image:sha-$GITHUB_SHA"
+          if "$is_release"; then
+            docker tag visual-inspection:local "$image:$GITHUB_REF_NAME"
+            docker push "$image:$GITHUB_REF_NAME"
+          fi
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

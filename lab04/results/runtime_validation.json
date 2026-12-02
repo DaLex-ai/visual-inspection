@@ -1,0 +1,83 @@
+{
+  "ordered_model_methods": [
+    "patch_statistics",
+    "autoencoder",
+    "patch_statistics"
+  ],
+  "ordered_model_versions": [
+    "bottle-405b5ef348083a31aef0",
+    "bottle-ae-c921409a1e546d983652",
+    "bottle-405b5ef348083a31aef0"
+  ],
+  "ordered_model_scores": [
+    28.68014907836914,
+    0.22354701161384583,
+    28.68014907836914
+  ],
+  "registry_history": [
+    {
+      "recipe": "bottle",
+      "previous": "bottle-405b5ef348083a31aef0",
+      "version": "bottle-ae-c921409a1e546d983652",
+      "action": "promote",
+      "changed_at": 1795882338.63184
+    },
+    {
+      "recipe": "bottle",
+      "previous": "bottle-ae-c921409a1e546d983652",
+      "version": "bottle-405b5ef348083a31aef0",
+      "action": "rollback",
+      "changed_at": 1795882338.7306972
+    }
+  ],
+  "prometheus_sample": [
+    "# TYPE inspection_http_requests_total counter",
+    "inspection_http_requests_total{route=\"/v1/inspections\",status=\"202\"} 4",
+    "inspection_http_requests_total{route=\"/v1/inspections\",status=\"429\"} 1",
+    "inspection_http_requests_total{route=\"/v1/inspections/{job_id}\",status=\"200\"} 6",
+    "inspection_http_requests_total{route=\"/v1/models\",status=\"200\"} 1",
+    "# TYPE inspection_jobs gauge",
+    "# TYPE inspection_queue_capacity gauge",
+    "inspection_jobs{state=\"queued\"} 0",
+    "inspection_jobs{state=\"running\"} 0",
+    "inspection_jobs{state=\"succeeded\"} 3",
+    "inspection_jobs{state=\"failed\"} 0",
+    "inspection_queue_capacity 3",
+    "# TYPE inspection_terminal_jobs_total counter",
+    "inspection_terminal_jobs_total{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",state=\"succeeded\"} 2",
+    "inspection_terminal_jobs_total{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",state=\"succeeded\"} 1",
+    "# TYPE inspection_anomaly_alerts_total counter",
+    "inspection_anomaly_alerts_total{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\"} 2",
+    "inspection_anomaly_alerts_total{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\"} 0",
+    "# TYPE inspection_end_to_end_seconds histogram",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"0.05\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"0.1\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"0.25\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"0.5\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"1\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"2\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"5\"} 2",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"10\"} 2",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"30\"} 2",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"60\"} 2",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\",le=\"+Inf\"} 2",
+    "inspection_end_to_end_seconds_sum{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\"} 5.930030822753906",
+    "inspection_end_to_end_seconds_count{recipe=\"bottle\",version=\"bottle-405b5ef348083a31aef0\"} 2",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"0.05\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"0.1\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"0.25\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"0.5\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"1\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"2\"} 0",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"5\"} 1",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"10\"} 1",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"30\"} 1",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"60\"} 1",
+    "inspection_end_to_end_seconds_bucket{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\",le=\"+Inf\"} 1",
+    "inspection_end_to_end_seconds_sum{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\"} 2.9570279121398926",
+    "inspection_end_to_end_seconds_count{recipe=\"bottle\",version=\"bottle-ae-c921409a1e546d983652\"} 1"
+  ],
+  "persistent_history": true,
+  "persistent_job_metrics": true,
+  "idempotent_replay_after_rollback": true
+}

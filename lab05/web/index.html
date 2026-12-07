@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Визуальный контроль · Проверка изделий</title>
+  <link rel="stylesheet" href="/ui-assets/app.css">
+  <script src="/ui-assets/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Визуальный контроль, главная">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Визуальный<br>контроль</span>
+    </a>
+    <nav aria-label="Проект">
+      <a class="nav-link current" href="/" aria-current="page"><span aria-hidden="true">▣</span>Проверка</a>
+      <a class="nav-link" href="/docs" target="_blank" rel="noopener"><span aria-hidden="true">↗</span>Документация API</a>
+      <a class="nav-link" href="/metrics" target="_blank" rel="noopener"><span aria-hidden="true">↗</span>Метрики сервиса</a>
+    </nav>
+    <div class="connection"><i id="connection-dot"></i><span id="connection-label">Подключение к API</span></div>
+  </aside>
+  <main>
+    <header class="heading">
+      <h1>Проверка изделий</h1>
+      <p>Проверь поверхность бутылки или состав комплекта по фотографии.</p>
+    </header>
+    <div class="workspace">
+      <section class="card capture" aria-labelledby="photo-title">
+        <div class="card-heading">
+          <div><h2 id="photo-title">Снимок для проверки</h2><p id="photo-label">Демонстрационный снимок</p></div>
+          <label class="select-group"><span>Тип изделия</span>
+            <select id="recipe"><option value="bottle">Бутылка</option><option value="screw_bag">Комплект деталей</option></select>
+          </label>
+        </div>
+        <div class="preview" id="drop-zone">
+          <div id="preview-frame" class="preview-frame" hidden>
+            <img id="preview-image" alt="Снимок проверяемого изделия">
+            <canvas id="evidence-layer" aria-hidden="true"></canvas>
+          </div>
+          <div id="preview-placeholder" class="preview-placeholder">Загрузи фото или выбери готовый пример.</div>
+        </div>
+        <div class="evidence-bar" id="evidence-bar" hidden>
+          <label><input id="heat-toggle" type="checkbox" checked> Тепловая карта</label>
+          <label id="points-control" hidden><input id="points-toggle" type="checkbox" checked> Центры деталей</label>
+          <div id="legend" class="legend"><span class="legend-color"></span><span>Оценка аномальности</span></div>
+        </div>
+        <div class="capture-controls">
+          <div class="secondary-actions">
+            <button type="button" id="upload-button" class="button secondary">Загрузить фото</button>
+            <input id="file" type="file" accept="image/png,image/jpeg" hidden>
+            <button type="button" id="example-button" class="button ghost">Выбрать пример</button>
+          </div>
+          <button type="button" id="run" class="button primary" disabled>Проверить снимок <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+      <section class="card result" aria-labelledby="result-title">
+        <div class="card-heading"><div><h2 id="result-title">Результат</h2><p>Решение модели и признаки на снимке</p></div></div>
+        <div id="status" class="status idle" role="status" aria-live="polite">Ожидает проверки</div>
+        <p id="message" class="result-message">Нажми «Проверить снимок». Здесь появятся результат и возможные причины.</p>
+        <div id="report" hidden>
+          <div id="reasons-block">
+            <h3>Возможные причины</h3>
+            <ul id="reasons" class="reason-list"></ul>
+          </div>
+          <div id="counts-block" hidden>
+            <h3>Предварительный подсчёт</h3>
+            <table><thead><tr><th scope="col">Деталь</th><th scope="col">Найдено</th><th scope="col">Норма</th></tr></thead><tbody id="counts"></tbody></table>
+          </div>
+          <dl class="details">
+            <div><dt id="score-label">Балл / порог</dt><dd id="score"></dd></div>
+            <div id="duration-block"><dt>Инференс</dt><dd id="duration"></dd></div>
+            <div id="version-block"><dt>Версия модели</dt><dd id="version"></dd></div>
+          </dl>
+          <a id="raw-link" class="raw-link" target="_blank" rel="noopener">Открыть ответ API ↗</a>
+        </div>
+      </section>
+    </div>
+    <section id="history-panel" class="card history" aria-labelledby="history-title" hidden>
+      <div class="card-heading"><div><h2 id="history-title">Проверки за сеанс</h2></div></div>
+      <ul id="history-list"></ul>
+    </section>
+  </main>
+</body>
+</html>

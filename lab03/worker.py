@@ -8,7 +8,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .config import Settings
-from .quality import QualityInspector, thresholds_from_environment
+from .quality import QualityInspector, method_from_environment, thresholds_from_environment
 from .versions import validate_weights
 from lab04.releases import catalog, worker_versions
 from visual_inspection.backend import DATABASE_ERRORS, make_backend
@@ -63,13 +63,14 @@ async def run(args):
     from lab04.serving import ReleaseInspector
 
     thresholds = thresholds_from_environment()
+    method = method_from_environment()
     validate_weights()
     store = make_backend(Settings.from_environment())
     await store.open()
     try:
         await store.probe()
         release_inspector = await asyncio.to_thread(ReleaseInspector, catalog())
-        inspector = QualityInspector(release_inspector, thresholds)
+        inspector = QualityInspector(release_inspector, thresholds, method)
         versions = worker_versions()
         LOGGER.info("worker ready")
         if args.ready_file is not None:

@@ -9,12 +9,13 @@ from PIL import Image, ImageOps
 
 from lab03.config import PROJECT
 from lab03.inference import Inspector
-from lab03.quality import METHOD, sharpness
+from lab03.quality import METHOD, NORMALIZED_METHOD, sharpness_scores
 from lab03.versions import BOTTLE, validate_weights
 from lab04.releases import worker_versions
 from lab04.shift import CONDITIONS, change, score
 
 CALIBRATION_FRACTION = 0.05
+METHODS = (METHOD, NORMALIZED_METHOD)
 
 
 def read_record(recipe, root, record):
@@ -45,6 +46,7 @@ def summarize(rows, threshold):
         "normal_count": len(normal),
         "defective_count": len(defective),
         "accepted": sum(quality >= threshold for _, quality, _ in rows),
+        "retakes": sum(quality < threshold for _, quality, _ in rows),
         "normal_retakes": sum(quality < threshold for _, quality, _ in normal),
         "defective_retakes": sum(quality < threshold for _, quality, _ in defective),
         "false_alerts_before": sum(alert for _, _, alert in normal),
@@ -55,19 +57,23 @@ def summarize(rows, threshold):
     }
 
 
-def evaluate(core, recipe, root):
+def calibrate(core, recipe, root):
     validation, test = records_for(core, recipe)
     validation = [record for record in validation if not is_defective(record)]
     if not validation or not test:
         raise ValueError(f"Missing validation or test records for {recipe}.")
     if {r["pixel_sha256"] for r in validation} & {r["pixel_sha256"] for r in test}:
         raise ValueError(f"Calibration/test overlap for {recipe}.")
-    calibration = sorted(sharpness(read_record(recipe, root, record)) for record in validation)
-    threshold = calibration[int(len(calibration) * CALIBRATION_FRACTION)]
-    if threshold <= 0:
-        raise ValueError(f"Validation produced an unusable threshold for {recipe}.")
+    calibration = [sharpness_scores(read_record(recipe, root, record)) for record in validation]
+    rank = int(len(calibration) * CALIBRATION_FRACTION)
+    thresholds = {method: sorted(row[method] for row in calibration)[rank] for method in METHODS}
+    if any(threshold <= 0 for threshold in thresholds.values()):
+        raise ValueError(f"Validation produced an unusable threshold for {recipe}: {thresholds}.")
+    return test, len(validation), thresholds
 
-    rows = {condition: [] for condition in CONDITIONS}
+
+def evaluate(core, recipe, root, test, calibration_count, thresholds):
+    rows = {condition: {method: [] for method in METHODS} for condition in CONDITIONS}
     for first in range(0, len(test), 16):
         batch = test[first : first + 16]
         originals = [read_record(recipe, root, record) for record in batch]
@@ -75,15 +81,23 @@ def evaluate(core, recipe, root):
         for condition, outcomes in rows.items():
             photos = [change(image, condition) for image in originals]
             scores, model_threshold = score(core, recipe, photos)
-            outcomes.extend(
-                (defective, sharpness(photo), bool(value > model_threshold))
-                for defective, photo, value in zip(truth, photos, scores, strict=True)
-            )
+            for defective, photo, value in zip(truth, photos, scores, strict=True):
+                quality = sharpness_scores(photo)
+                alert = bool(value > model_threshold)
+                for method, method_rows in outcomes.items():
+                    method_rows.append((defective, quality[method], alert))
 
     return {
-        "threshold": threshold,
-        "calibration_count": len(calibration),
-        "conditions": {condition: summarize(outcomes, threshold) for condition, outcomes in rows.items()},
+        "calibration_count": calibration_count,
+        "methods": {
+            method: {
+                "threshold": threshold,
+                "conditions": {
+                    condition: summarize(outcomes[method], threshold) for condition, outcomes in rows.items()
+                },
+            }
+            for method, threshold in thresholds.items()
+        },
     }
 
 
@@ -98,12 +112,17 @@ def main():
     torch = core.bottle_state[0]
     torch.set_num_threads(4)
     results = {}
+    roots = {"bottle": args.bottle, "screw_bag": args.kit}
+    calibrated = {recipe: calibrate(core, recipe, root) for recipe, root in roots.items()}
+    for recipe, (_, count, thresholds) in calibrated.items():
+        print(f"{recipe}: froze thresholds from {count} validation images: {thresholds}", flush=True)
+
     with torch.inference_mode():
-        for recipe, root in (("bottle", args.bottle), ("screw_bag", args.kit)):
-            results[recipe] = evaluate(core, recipe, root)
-            print(recipe, json.dumps(results[recipe]), flush=True)
+        for recipe, root in roots.items():
+            results[recipe] = evaluate(core, recipe, root, *calibrated[recipe])
+            print(f"{recipe}: test complete", flush=True)
     report = {
-        "method": METHOD,
+        "methods": list(METHODS),
         "calibration": "Lower empirical 5th percentile of original normal validation photos per recipe.",
         "dataset_scope": "Previously evaluated official tests, paired retrospective stress test.",
         "model_versions": worker_versions(),

@@ -1,0 +1,29 @@
+{
+  "category": "screw_bag",
+  "counts": {
+    "train/good": 360,
+    "validation/good": 60,
+    "test/good": 122,
+    "test/structural_anomalies": 82,
+    "test/logical_anomalies": 137
+  },
+  "annotations": {
+    "mask_png_files": 243,
+    "masked_test_images": 219,
+    "images_with_one_reason": 195,
+    "images_with_multiple_reasons": 24,
+    "observed_reasons": 20,
+    "images_with_missing_components": 48
+  },
+  "taxonomy_codes": 20,
+  "image_dimensions": [
+    1600,
+    1100
+  ],
+  "image_separation": {
+    "exact_decoded_rgb_duplicate_groups": [],
+    "near_pairs": [],
+    "near_thumbnail_rmse_max": 0.00784313725490196,
+    "physical_item_and_batch_ids_verified": false
+  }
+}

@@ -1,0 +1,15 @@
+.git
+.venv
+.coverage
+**/__pycache__
+**/*.pt
+.pytest_cache
+.ruff_cache
+model-assets
+runtime
+local-reports
+data
+.env
+.env.*
+*.zip
+**/*.egg-info

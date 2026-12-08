@@ -1,0 +1,666 @@
+[
+  {
+    "path": "test/broken_large/000.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.25495198369026184,
+      "patch_statistics": 34.14560317993164
+    }
+  },
+  {
+    "path": "test/broken_large/001.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.32854223251342773,
+      "patch_statistics": 47.4010009765625
+    }
+  },
+  {
+    "path": "test/broken_large/002.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.24111826717853546,
+      "patch_statistics": 37.641910552978516
+    }
+  },
+  {
+    "path": "test/broken_large/003.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.3317145109176636,
+      "patch_statistics": 47.06230926513672
+    }
+  },
+  {
+    "path": "test/broken_large/004.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.4471992552280426,
+      "patch_statistics": 50.29473114013672
+    }
+  },
+  {
+    "path": "test/broken_large/005.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.2623431086540222,
+      "patch_statistics": 32.929718017578125
+    }
+  },
+  {
+    "path": "test/broken_large/006.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.362052321434021,
+      "patch_statistics": 56.21926498413086
+    }
+  },
+  {
+    "path": "test/broken_large/007.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.24930928647518158,
+      "patch_statistics": 27.831951141357422
+    }
+  },
+  {
+    "path": "test/broken_large/008.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.3646728992462158,
+      "patch_statistics": 45.22312927246094
+    }
+  },
+  {
+    "path": "test/broken_large/009.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.24028076231479645,
+      "patch_statistics": 38.21529769897461
+    }
+  },
+  {
+    "path": "test/broken_large/010.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.262149840593338,
+      "patch_statistics": 37.76634216308594
+    }
+  },
+  {
+    "path": "test/broken_large/011.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.2773367464542389,
+      "patch_statistics": 35.68604278564453
+    }
+  },
+  {
+    "path": "test/broken_large/012.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.3544570505619049,
+      "patch_statistics": 47.47124099731445
+    }
+  },
+  {
+    "path": "test/broken_large/013.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.27086490392684937,
+      "patch_statistics": 24.760879516601562
+    }
+  },
+  {
+    "path": "test/broken_large/014.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.4425044655799866,
+      "patch_statistics": 58.39431381225586
+    }
+  },
+  {
+    "path": "test/broken_large/015.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.29141753911972046,
+      "patch_statistics": 44.25311279296875
+    }
+  },
+  {
+    "path": "test/broken_large/016.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.3470607101917267,
+      "patch_statistics": 34.95286178588867
+    }
+  },
+  {
+    "path": "test/broken_large/017.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.41073524951934814,
+      "patch_statistics": 61.689537048339844
+    }
+  },
+  {
+    "path": "test/broken_large/018.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.37488457560539246,
+      "patch_statistics": 39.68629837036133
+    }
+  },
+  {
+    "path": "test/broken_large/019.png",
+    "kind": "broken_large",
+    "scores": {
+      "autoencoder": 0.2833145260810852,
+      "patch_statistics": 36.254600524902344
+    }
+  },
+  {
+    "path": "test/broken_small/000.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.2665187120437622,
+      "patch_statistics": 27.585494995117188
+    }
+  },
+  {
+    "path": "test/broken_small/001.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.3217524290084839,
+      "patch_statistics": 39.1857795715332
+    }
+  },
+  {
+    "path": "test/broken_small/002.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.3772788345813751,
+      "patch_statistics": 38.186065673828125
+    }
+  },
+  {
+    "path": "test/broken_small/003.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.39713090658187866,
+      "patch_statistics": 47.551395416259766
+    }
+  },
+  {
+    "path": "test/broken_small/004.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.575556755065918,
+      "patch_statistics": 74.48308563232422
+    }
+  },
+  {
+    "path": "test/broken_small/005.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.21383778750896454,
+      "patch_statistics": 21.870006561279297
+    }
+  },
+  {
+    "path": "test/broken_small/006.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.29433709383010864,
+      "patch_statistics": 42.833778381347656
+    }
+  },
+  {
+    "path": "test/broken_small/007.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.2801661491394043,
+      "patch_statistics": 30.630218505859375
+    }
+  },
+  {
+    "path": "test/broken_small/008.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.23320110142230988,
+      "patch_statistics": 19.419763565063477
+    }
+  },
+  {
+    "path": "test/broken_small/009.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.27803105115890503,
+      "patch_statistics": 47.58876419067383
+    }
+  },
+  {
+    "path": "test/broken_small/010.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.36952611804008484,
+      "patch_statistics": 44.82722473144531
+    }
+  },
+  {
+    "path": "test/broken_small/011.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.3039667308330536,
+      "patch_statistics": 39.53076934814453
+    }
+  },
+  {
+    "path": "test/broken_small/012.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.43023785948753357,
+      "patch_statistics": 61.53170394897461
+    }
+  },
+  {
+    "path": "test/broken_small/013.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.26685309410095215,
+      "patch_statistics": 30.15422248840332
+    }
+  },
+  {
+    "path": "test/broken_small/014.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.3043125867843628,
+      "patch_statistics": 27.963159561157227
+    }
+  },
+  {
+    "path": "test/broken_small/015.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.22250047326087952,
+      "patch_statistics": 21.40227508544922
+    }
+  },
+  {
+    "path": "test/broken_small/016.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.24061472713947296,
+      "patch_statistics": 37.20098114013672
+    }
+  },
+  {
+    "path": "test/broken_small/017.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.42379269003868103,
+      "patch_statistics": 50.23023986816406
+    }
+  },
+  {
+    "path": "test/broken_small/018.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.5544574856758118,
+      "patch_statistics": 65.19404602050781
+    }
+  },
+  {
+    "path": "test/broken_small/019.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.3128150403499603,
+      "patch_statistics": 35.68912887573242
+    }
+  },
+  {
+    "path": "test/broken_small/020.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.3965216279029846,
+      "patch_statistics": 51.3607292175293
+    }
+  },
+  {
+    "path": "test/broken_small/021.png",
+    "kind": "broken_small",
+    "scores": {
+      "autoencoder": 0.30465641617774963,
+      "patch_statistics": 42.44487380981445
+    }
+  },
+  {
+    "path": "test/contamination/000.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.22354701161384583,
+      "patch_statistics": 28.68014907836914
+    }
+  },
+  {
+    "path": "test/contamination/001.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.21599115431308746,
+      "patch_statistics": 19.021888732910156
+    }
+  },
+  {
+    "path": "test/contamination/002.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.2534109950065613,
+      "patch_statistics": 45.8990364074707
+    }
+  },
+  {
+    "path": "test/contamination/003.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.25661516189575195,
+      "patch_statistics": 6.8079423904418945
+    }
+  },
+  {
+    "path": "test/contamination/004.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.22389549016952515,
+      "patch_statistics": 6.761872291564941
+    }
+  },
+  {
+    "path": "test/contamination/005.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.2990860342979431,
+      "patch_statistics": 47.22616958618164
+    }
+  },
+  {
+    "path": "test/contamination/006.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.24269399046897888,
+      "patch_statistics": 42.0439453125
+    }
+  },
+  {
+    "path": "test/contamination/007.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.47240909934043884,
+      "patch_statistics": 176.11737060546875
+    }
+  },
+  {
+    "path": "test/contamination/008.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.2550578713417053,
+      "patch_statistics": 30.43250846862793
+    }
+  },
+  {
+    "path": "test/contamination/009.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.2497335821390152,
+      "patch_statistics": 23.673263549804688
+    }
+  },
+  {
+    "path": "test/contamination/010.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.25268590450286865,
+      "patch_statistics": 32.842472076416016
+    }
+  },
+  {
+    "path": "test/contamination/011.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.2191719114780426,
+      "patch_statistics": 33.13304901123047
+    }
+  },
+  {
+    "path": "test/contamination/012.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.26223519444465637,
+      "patch_statistics": 16.03934097290039
+    }
+  },
+  {
+    "path": "test/contamination/013.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.4379732012748718,
+      "patch_statistics": 148.08094787597656
+    }
+  },
+  {
+    "path": "test/contamination/014.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.2503361999988556,
+      "patch_statistics": 112.54393768310547
+    }
+  },
+  {
+    "path": "test/contamination/015.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.241408109664917,
+      "patch_statistics": 30.694629669189453
+    }
+  },
+  {
+    "path": "test/contamination/016.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.3035080134868622,
+      "patch_statistics": 21.729578018188477
+    }
+  },
+  {
+    "path": "test/contamination/017.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.6085366010665894,
+      "patch_statistics": 207.98043823242188
+    }
+  },
+  {
+    "path": "test/contamination/018.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.43595853447914124,
+      "patch_statistics": 59.05154037475586
+    }
+  },
+  {
+    "path": "test/contamination/019.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.24200525879859924,
+      "patch_statistics": 3.836186170578003
+    }
+  },
+  {
+    "path": "test/contamination/020.png",
+    "kind": "contamination",
+    "scores": {
+      "autoencoder": 0.22412264347076416,
+      "patch_statistics": 24.45173454284668
+    }
+  },
+  {
+    "path": "test/good/000.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.24202698469161987,
+      "patch_statistics": 3.4898877143859863
+    }
+  },
+  {
+    "path": "test/good/001.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.2297547459602356,
+      "patch_statistics": 1.9160873889923096
+    }
+  },
+  {
+    "path": "test/good/002.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.2593097686767578,
+      "patch_statistics": 4.570517063140869
+    }
+  },
+  {
+    "path": "test/good/003.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.24115782976150513,
+      "patch_statistics": 1.3591887950897217
+    }
+  },
+  {
+    "path": "test/good/004.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.22071966528892517,
+      "patch_statistics": 2.815352439880371
+    }
+  },
+  {
+    "path": "test/good/005.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.2678104639053345,
+      "patch_statistics": 1.6891247034072876
+    }
+  },
+  {
+    "path": "test/good/006.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.24500995874404907,
+      "patch_statistics": 13.568071365356445
+    }
+  },
+  {
+    "path": "test/good/007.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.21670576930046082,
+      "patch_statistics": 3.164254903793335
+    }
+  },
+  {
+    "path": "test/good/008.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.26333150267601013,
+      "patch_statistics": 1.7417707443237305
+    }
+  },
+  {
+    "path": "test/good/009.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.23079046607017517,
+      "patch_statistics": 2.8817026615142822
+    }
+  },
+  {
+    "path": "test/good/010.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.23131363093852997,
+      "patch_statistics": 3.353811740875244
+    }
+  },
+  {
+    "path": "test/good/011.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.23090718686580658,
+      "patch_statistics": 1.5725613832473755
+    }
+  },
+  {
+    "path": "test/good/012.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.2268269956111908,
+      "patch_statistics": 3.228954792022705
+    }
+  },
+  {
+    "path": "test/good/013.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.2703845798969269,
+      "patch_statistics": 1.998144268989563
+    }
+  },
+  {
+    "path": "test/good/014.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.26923927664756775,
+      "patch_statistics": 1.961081624031067
+    }
+  },
+  {
+    "path": "test/good/015.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.22740711271762848,
+      "patch_statistics": 5.117671966552734
+    }
+  },
+  {
+    "path": "test/good/016.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.24636216461658478,
+      "patch_statistics": 1.9982640743255615
+    }
+  },
+  {
+    "path": "test/good/017.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.2541133463382721,
+      "patch_statistics": 4.09655237197876
+    }
+  },
+  {
+    "path": "test/good/018.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.22508083283901215,
+      "patch_statistics": 4.835221290588379
+    }
+  },
+  {
+    "path": "test/good/019.png",
+    "kind": "good",
+    "scores": {
+      "autoencoder": 0.261806845664978,
+      "patch_statistics": 3.791163206100464
+    }
+  }
+]

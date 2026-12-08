@@ -1,0 +1,201 @@
+{
+  "methods": [
+    "laplacian_variance_v1",
+    "contrast_normalized_laplacian_v1"
+  ],
+  "calibration": "Lower empirical 5th percentile of original normal validation photos per recipe.",
+  "dataset_scope": "Previously evaluated official tests, paired retrospective stress test.",
+  "model_versions": {
+    "patch_statistics": "bottle-405b5ef348083a31aef0",
+    "combined": "screw_bag-d1d35d897ab2945496d1",
+    "autoencoder": "bottle-ae-c921409a1e546d983652"
+  },
+  "results": {
+    "bottle": {
+      "calibration_count": 42,
+      "methods": {
+        "laplacian_variance_v1": {
+          "threshold": 1.5539812917001,
+          "conditions": {
+            "original": {
+              "normal_count": 20,
+              "defective_count": 63,
+              "accepted": 79,
+              "retakes": 4,
+              "normal_retakes": 0,
+              "defective_retakes": 4,
+              "false_alerts_before": 1,
+              "false_alerts_after": 1,
+              "detected_defects_before": 62,
+              "detected_defects_after": 58,
+              "defective_without_alert": 1
+            },
+            "dark_0_65": {
+              "normal_count": 20,
+              "defective_count": 63,
+              "accepted": 0,
+              "retakes": 83,
+              "normal_retakes": 20,
+              "defective_retakes": 63,
+              "false_alerts_before": 20,
+              "false_alerts_after": 0,
+              "detected_defects_before": 63,
+              "detected_defects_after": 0,
+              "defective_without_alert": 0
+            },
+            "blur_1_2pct": {
+              "normal_count": 20,
+              "defective_count": 63,
+              "accepted": 0,
+              "retakes": 83,
+              "normal_retakes": 20,
+              "defective_retakes": 63,
+              "false_alerts_before": 17,
+              "false_alerts_after": 0,
+              "detected_defects_before": 63,
+              "detected_defects_after": 0,
+              "defective_without_alert": 0
+            }
+          }
+        },
+        "contrast_normalized_laplacian_v1": {
+          "threshold": 0.01172425342188694,
+          "conditions": {
+            "original": {
+              "normal_count": 20,
+              "defective_count": 63,
+              "accepted": 79,
+              "retakes": 4,
+              "normal_retakes": 0,
+              "defective_retakes": 4,
+              "false_alerts_before": 1,
+              "false_alerts_after": 1,
+              "detected_defects_before": 62,
+              "detected_defects_after": 58,
+              "defective_without_alert": 1
+            },
+            "dark_0_65": {
+              "normal_count": 20,
+              "defective_count": 63,
+              "accepted": 79,
+              "retakes": 4,
+              "normal_retakes": 0,
+              "defective_retakes": 4,
+              "false_alerts_before": 20,
+              "false_alerts_after": 20,
+              "detected_defects_before": 63,
+              "detected_defects_after": 59,
+              "defective_without_alert": 0
+            },
+            "blur_1_2pct": {
+              "normal_count": 20,
+              "defective_count": 63,
+              "accepted": 0,
+              "retakes": 83,
+              "normal_retakes": 20,
+              "defective_retakes": 63,
+              "false_alerts_before": 17,
+              "false_alerts_after": 0,
+              "detected_defects_before": 63,
+              "detected_defects_after": 0,
+              "defective_without_alert": 0
+            }
+          }
+        }
+      }
+    },
+    "screw_bag": {
+      "calibration_count": 60,
+      "methods": {
+        "laplacian_variance_v1": {
+          "threshold": 10.40791975435536,
+          "conditions": {
+            "original": {
+              "normal_count": 122,
+              "defective_count": 219,
+              "accepted": 335,
+              "retakes": 6,
+              "normal_retakes": 0,
+              "defective_retakes": 6,
+              "false_alerts_before": 4,
+              "false_alerts_after": 4,
+              "detected_defects_before": 59,
+              "detected_defects_after": 57,
+              "defective_without_alert": 156
+            },
+            "dark_0_65": {
+              "normal_count": 122,
+              "defective_count": 219,
+              "accepted": 0,
+              "retakes": 341,
+              "normal_retakes": 122,
+              "defective_retakes": 219,
+              "false_alerts_before": 4,
+              "false_alerts_after": 0,
+              "detected_defects_before": 58,
+              "detected_defects_after": 0,
+              "defective_without_alert": 0
+            },
+            "blur_1_2pct": {
+              "normal_count": 122,
+              "defective_count": 219,
+              "accepted": 0,
+              "retakes": 341,
+              "normal_retakes": 122,
+              "defective_retakes": 219,
+              "false_alerts_before": 122,
+              "false_alerts_after": 0,
+              "detected_defects_before": 219,
+              "detected_defects_after": 0,
+              "defective_without_alert": 0
+            }
+          }
+        },
+        "contrast_normalized_laplacian_v1": {
+          "threshold": 0.3829303321230791,
+          "conditions": {
+            "original": {
+              "normal_count": 122,
+              "defective_count": 219,
+              "accepted": 323,
+              "retakes": 18,
+              "normal_retakes": 3,
+              "defective_retakes": 15,
+              "false_alerts_before": 4,
+              "false_alerts_after": 4,
+              "detected_defects_before": 59,
+              "detected_defects_after": 57,
+              "defective_without_alert": 147
+            },
+            "dark_0_65": {
+              "normal_count": 122,
+              "defective_count": 219,
+              "accepted": 323,
+              "retakes": 18,
+              "normal_retakes": 3,
+              "defective_retakes": 15,
+              "false_alerts_before": 4,
+              "false_alerts_after": 4,
+              "detected_defects_before": 58,
+              "detected_defects_after": 56,
+              "defective_without_alert": 148
+            },
+            "blur_1_2pct": {
+              "normal_count": 122,
+              "defective_count": 219,
+              "accepted": 0,
+              "retakes": 341,
+              "normal_retakes": 122,
+              "defective_retakes": 219,
+              "false_alerts_before": 122,
+              "false_alerts_after": 0,
+              "detected_defects_before": 219,
+              "detected_defects_after": 0,
+              "defective_without_alert": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

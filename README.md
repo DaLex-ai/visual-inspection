@@ -1,66 +1,75 @@
 # Visual Inspection
 
-A portfolio project for defect localization and kit verification. Inspect a bottle or a hardware kit from an image, see the model's evidence, then follow the job and its pinned model version.
+A computer vision portfolio project for localizing defects in bottles and checking the contents of hardware kits. Upload a photo to see the inspection result, an anomaly heatmap and, for kits, part counts and suspected missing or extra components.
 
-| Component | Implementation |
-|---|---|
-| Web and API | FastAPI, asyncpg, browser UI |
-| Jobs and releases | PostgreSQL, separate CPU worker, durable leases, transactional admission |
-| Models | PyTorch and TorchVision, independently trained bottle autoencoder, ResNet-18 features and kit detector |
-| Build and delivery | uv, Ruff, pre-commit, pytest, Docker Compose, GitHub Actions, GHCR |
+![Hardware kit inspection with a heatmap, part counts and the model report](docs/inspection-demo.png)
 
-## Run locally
+The screenshot uses the bundled synthetic kit example. The benchmark results below use MVTec test images.
 
-Install Docker with Compose. Obtain the original Visual Inspection demo archive that contains the trained model artifacts, then run:
+## Quick start
+
+Install Docker with Compose and [Git LFS](https://git-lfs.com/). Run these commands from a terminal.
 
 ```bash
-python -m scripts.prepare_assets /path/to/original/visual-inspection.zip
-docker compose up --build -d --wait
+git lfs install
+git clone https://github.com/DaLex-ai/visual-inspection.git
+cd visual-inspection
+git lfs pull
+docker compose build api
+docker compose up -d --wait
 ```
 
-Open [the inspection screen](http://127.0.0.1:8000). The asset installer checks the bundled model digests. Train the assets independently using the reproducible [bottle baseline](baseline/mvtec-bottle/README.md) and [kit lab](lab02/README.md). Newly trained checkpoints require updating the artifact manifest and versioning them as new releases. PyTorch may download the ResNet-18 feature extractor on first worker startup. Bundled sample photographs are synthetic smoke-test fixtures and are outside the benchmark.
+Open [the inspection screen](http://127.0.0.1:8000). Select **Бутылка** (bottle) or **Комплект деталей** (hardware kit) and click **Проверить снимок** (inspect photo). Use the loaded example to start. For the kit, the result also shows component counts. The first worker startup may download the pretrained ResNet-18 feature extractor, so the first result can take longer. The examples, trained checkpoints and runtime config come from the clone. The full datasets are needed only to reproduce training or evaluation.
 
-To run the HTTP API and PostgreSQL without an inference worker, use `docker compose up --build -d --wait db api`. For a local SQLite-backed developer session, run `uv sync --locked --group ml`, install assets with `python -m scripts.prepare_assets … --local`, then run `uv run --locked --group ml python -m lab05.launch --open`. Compose defaults use an isolated local DB and a loopback-bound API port. The `INSPECTION_DATABASE_URL` selects PostgreSQL for both processes.
+```bash
+docker compose exec -T api python -m scripts.smoke_demo
+docker compose down
+```
 
-## Image quality
+The smoke check submits both bundled examples to the live worker and verifies the returned evidence. If either job stays queued, inspect `docker compose logs worker`. If checkpoint files are missing or contain Git LFS pointers, run `git lfs pull` again. The optional command `python -m scripts.prepare_assets --verify` checks both bundled SHA-256 digests.
 
-The worker can screen photos for blur before defect inference. Set `INSPECTION_MIN_SHARPNESS_BOTTLE` and/or `INSPECTION_MIN_SHARPNESS_SCREW_BAG` as environment variables for the local worker or in Compose's `.env` file. Leave a variable empty to disable the check for that recipe. The default method is `laplacian_variance_v1`. Set `INSPECTION_SHARPNESS_METHOD=contrast_normalized_laplacian_v1` to use the normalized score and configure thresholds calibrated for that method. Each method uses a different score scale.
+### Run without Docker
 
-When a photo scores below its threshold, the inspection job completes with `result.status = "retake_required"`. The API returns `result.quality` with the method, score, threshold and pass flag. The UI asks for a new photo and displays the sharpness score. Prometheus counts these outcomes as `inspection_image_retakes_total`, with recipe and model version labels. For accepted photos, the same quality fields accompany the usual defect result.
+With Python 3.11 or 3.12 and uv, install the bundled checkpoints and launch the API and worker with SQLite.
 
-See the [calibration protocol and evaluation](lab04/README.md#image-quality-gate).
+```bash
+uv sync --locked --group ml
+uv run --locked --group ml python -m scripts.prepare_assets --local
+uv run --locked --group ml python -m lab05.launch --db runtime/demo.sqlite3 --open
+```
 
-## Bottle exposure correction
+## Results and limitations
 
-The registry includes an optional bottle release with exposure correction before the existing defect detector. It keeps the original weights and anomaly threshold. See the [paired test results and promotion instructions](lab04/README.md#bottle-exposure-correction).
-
-## Operations
-
-| URL | What it checks |
+| Test | Result |
 |---|---|
-| `GET /healthz` | Process liveness without a database call. This infrastructure endpoint is independent of the versioned API contract. |
-| `GET /api/v1/version` | Application package version. It comes from `pyproject.toml` via package metadata. |
-| `GET /api/v1/health` | Actual database round trip, component server version and elapsed milliseconds. HTTP 503 means degraded. |
-| `GET /v1/models` | Loaded release catalogue and active model versions. |
-| `GET /metrics` | Job and request counters plus duration histograms. |
+| Bottle anomaly detection on 83 MVTec AD images | Image AP **0.998**. At the frozen threshold, **62/63** defects detected and **1/20** normal images flagged. |
+| Hardware kit inspection on MVTec LOCO AD | Combined detector found **43/137** logical and **16/82** structural anomalies, with **4/122** false alerts. |
+| Bottle exposure correction at 65% brightness | False alerts fell from **20/20 to 1/20**, while detected defects fell from **63/63 to 62/63**. Decisions on the original 83 images were identical. |
+| Sharpness screening at 65% brightness | Contrast normalization passed **402/424** frames to the model, up from **0/424**. Both methods requested retakes for all frames under the tested Gaussian blur. |
 
-Job admission is serialized by a Postgres advisory transaction lock. Workers claim eligible rows with `FOR UPDATE SKIP LOCKED`. An expired attempt can be reclaimed, and the old token cannot overwrite the new result. The requested model version stays with the job through retries and release switches. Application versions, model versions and image tags identify different artifacts.
+The kit detector still misses many defects. Exposure and blur were simulated, and the optional exposure correction was calibrated for bottles photographed against a bright background. The sharpness check is opt-in. The original bottle detector stays active by default. See the [bottle baseline](baseline/mvtec-bottle/README.md), [kit experiment](lab02/README.md) and [evaluation and rollout reports](lab04/README.md).
 
-## Verify and publish
+In an exploratory pilot, one participant completed 20 different items per mode. Median review time changed from 2.499 s manually to 2.153 s with suggestions. Missed defects increased from 3/10 to 4/10. The fixed order and different item sets limit what the comparison can establish.
+
+## Architecture and verification
+
+The FastAPI service submits jobs to PostgreSQL. A CPU worker claims each job with a durable lease and runs its pinned model version. The browser polls for the result. The model registry supports promotion and rollback, and Prometheus exposes operational counts and latency. Under SQLite the native launcher shares the same API and worker flow for local development.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /healthz` | Liveness without a database call |
+| `GET /api/v1/version` | Installed package version |
+| `GET /api/v1/health` | Database round trip, version and latency |
+| `GET /v1/models` | Model catalogue, active releases and rollout history |
+| `GET /metrics` | Request, queue, alert, retake and duration metrics |
 
 ```bash
 uv sync --locked
-uv run pre-commit install
-uv run pre-commit run --all-files
-uv run pytest --cov --cov-report=term-missing
+uv run --locked pre-commit install
+uv run --locked pre-commit run --all-files
+uv run --locked pytest --cov --cov-report=term-missing
 ```
 
-Set `TEST_POSTGRES_DSN` to a **disposable** PostgreSQL database to run the integration case for admission, concurrent claims, lease recovery, backpressure, release rollback and metrics. Coverage applies to the application API and new platform code. Frozen experiment implementations are excluded from formatting to preserve their reference hashes and remain in their corresponding lab directories.
+Set `TEST_POSTGRES_DSN` to a disposable PostgreSQL database to include the Postgres integration test. CI verifies the checkpoints and executes real inference for both bundled examples against the built image and PostgreSQL. Validated images for `main` use SHA tags in GHCR. Release tags are checked against the application version.
 
-CI runs pre-commit, tests, coverage and a Docker/Postgres smoke check. Successful pushes to the platform branch and `main` publish the smoke-tested image to GHCR as `sha-<commit>`. A release tag also publishes `vX.Y.Z` when it matches the installed application version. Pull requests compile and test the image without publishing it. Exact-commit tags give reviewers a testable deliverable, while release tags give consumers a deliberate version.
-
-## Experimental results
-
-On 83 bottle test images, the ResNet-18 method reached image AP 0.998. On the kit benchmark, component counting caught 43/137 logical anomalies. Under blur, 122/122 normal kits triggered an alert at the frozen threshold. The [reports](lab04/README.md) explain these limitations and the separate classification/localization measurements.
-
-[MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad) and [MVTec LOCO AD](https://www.mvtec.com/research-teaching/datasets/mvtec-loco-ad) are credited in the labs. Their original photographs and derivative screenshots are kept out of this checkout.
+The demo checkpoints and their provenance are documented in [demo-assets](demo-assets/README.md). The datasets are available from [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad) and [MVTec LOCO AD](https://www.mvtec.com/research-teaching/datasets/mvtec-loco-ad).

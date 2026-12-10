@@ -1,6 +1,5 @@
 x-service: &service
   image: ${INSPECTION_IMAGE:-visual-inspection:local}
-  build: .
   environment: &service-env
     INSPECTION_DATABASE_URL: postgresql://inspection:${POSTGRES_PASSWORD:-inspection-local}@db:5432/inspection
   depends_on:
@@ -24,6 +23,7 @@ services:
 
   api:
     <<: *service
+    build: .
     ports:
       - "127.0.0.1:${INSPECTION_PORT:-8000}:8000"
     healthcheck:
@@ -42,6 +42,7 @@ services:
     command: [python, -m, lab03.worker]
     volumes:
       - ./model-assets:/model-assets:ro
+      - ./demo-assets:/demo-assets:ro
 
 volumes:
   database:

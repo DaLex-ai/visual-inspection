@@ -74,7 +74,7 @@ def check(output, screenshot, chromium=None):
                     )
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
-                    page.goto("/", wait_until="networkidle", timeout=20000)
+                    page.goto("/", wait_until="domcontentloaded", timeout=20000)
                     run = page.get_by_role("button", name="Проверить снимок")
                     expect(run).to_be_enabled()
                     expect(page.locator("#preview-image")).to_be_visible()

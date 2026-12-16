@@ -46,14 +46,14 @@ def start(port, database, open_browser=False):
     with TemporaryDirectory(prefix="inspection-ready-") as temporary:
         ready = Path(temporary) / "worker.ready"
         try:
-            spawn("-m", "uvicorn", "lab03.api:app", "--host", "127.0.0.1", "--port", str(port))
-            spawn("-m", "lab03.worker", "--ready-file", str(ready))
+            spawn("-m", "uvicorn", "visual_inspection.api:app", "--host", "127.0.0.1", "--port", str(port))
+            spawn("-m", "visual_inspection.worker", "--ready-file", str(ready))
             deadline = monotonic() + 300
             while monotonic() < deadline:
                 check_processes()
                 if ready.is_file():
                     try:
-                        with opener.open(url + "/health", timeout=1) as response:
+                        with opener.open(url + "/api/v1/health", timeout=1) as response:
                             if response.status == 200:
                                 break
                     except (URLError, TimeoutError):

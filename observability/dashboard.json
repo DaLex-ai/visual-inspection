@@ -1,0 +1,139 @@
+{
+  "uid": "vi-operations",
+  "title": "Visual Inspection",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Queued and running",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vi-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "inspection_jobs{state=~\"queued|running\"}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Requests by status",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vi-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(status) (rate(inspection_http_requests_total[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "p95 end-to-end (s)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vi-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95,sum by(le,recipe) (inspection_end_to_end_seconds_bucket))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Anomaly alerts",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vi-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(recipe) (inspection_anomaly_alerts_total)"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Retakes",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vi-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(recipe) (inspection_image_retakes_total)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Queue capacity",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vi-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "inspection_queue_capacity"
+        }
+      ]
+    }
+  ]
+}

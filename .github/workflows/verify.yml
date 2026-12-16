@@ -31,6 +31,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked pre-commit run --all-files
       - run: uv run --locked pytest --cov --cov-report=term-missing --cov-report=xml
+      - name: Audit locked Python runtime
+        run: uv run --locked python -m scripts.audit_dependencies
       - uses: actions/upload-artifact@v4
         with:
           name: coverage

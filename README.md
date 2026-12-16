@@ -73,3 +73,8 @@ uv run --locked pytest --cov --cov-report=term-missing
 Set `TEST_POSTGRES_DSN` to a disposable PostgreSQL database to include the Postgres integration test. CI verifies the checkpoints and executes real inference for both bundled examples against the built image and PostgreSQL. Validated images for `main` use SHA tags in GHCR. Release tags are checked against the application version.
 
 The demo checkpoints and their provenance are documented in [demo-assets](demo-assets/README.md). The datasets are available from [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad) and [MVTec LOCO AD](https://www.mvtec.com/research-teaching/datasets/mvtec-loco-ad).
+
+
+## New features and security
+
+The application's API and worker now live in `visual_inspection` while the experiment modules stay reproducible. See [New features and verification](docs/NEW_FEATURES.md) for Alembic migrations, protected deployments, tracing/Grafana, MLflow tracking, the calibration experiment and the measured admission benchmark.

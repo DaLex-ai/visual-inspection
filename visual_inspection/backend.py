@@ -4,12 +4,20 @@ import asyncio
 import sqlite3
 
 import asyncpg
+from sqlalchemy.exc import SQLAlchemyError
 
-from lab03.store import Store
+from visual_inspection.queue import Store
 from lab04.releases import Registry
 from visual_inspection.postgres import PostgresStore
 
-DATABASE_ERRORS = (OSError, TimeoutError, asyncpg.PostgresError, asyncpg.InterfaceError, sqlite3.Error)
+DATABASE_ERRORS = (
+    OSError,
+    TimeoutError,
+    asyncpg.PostgresError,
+    asyncpg.InterfaceError,
+    sqlite3.Error,
+    SQLAlchemyError,
+)
 
 
 class SQLiteBackend:

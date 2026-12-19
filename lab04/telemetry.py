@@ -32,7 +32,8 @@ class Telemetry:
             states = db.execute("SELECT state, count(*) AS count FROM jobs GROUP BY state").fetchall()
             terminal = db.execute(
                 """SELECT recipe, model_version, state, count(*) AS count,
-                          sum(json_extract(result, '$.status') = 'needs_review') AS alerts
+                          sum(json_extract(result, '$.status') = 'needs_review') AS alerts,
+                          sum(json_extract(result, '$.status') = 'retake_required') AS retakes
                    FROM jobs WHERE state IN ('succeeded', 'failed')
                    GROUP BY recipe, model_version, state"""
             ).fetchall()
@@ -76,6 +77,17 @@ class Telemetry:
                     metric(
                         "inspection_anomaly_alerts_total",
                         row["alerts"] or 0,
+                        recipe=row["recipe"],
+                        version=row["model_version"],
+                    )
+                )
+        totals.append("# TYPE inspection_image_retakes_total counter")
+        for row in terminal:
+            if row["state"] == "succeeded":
+                totals.append(
+                    metric(
+                        "inspection_image_retakes_total",
+                        row["retakes"] or 0,
                         recipe=row["recipe"],
                         version=row["model_version"],
                     )

@@ -20,7 +20,15 @@ docker compose up --build -d --wait
 
 Open [the inspection screen](http://127.0.0.1:8000). The asset installer checks the bundled model digests. Train the assets independently using the reproducible [bottle baseline](baseline/mvtec-bottle/README.md) and [kit lab](lab02/README.md). Newly trained checkpoints require updating the artifact manifest and versioning them as new releases. PyTorch may download the ResNet-18 feature extractor on first worker startup. Bundled sample photographs are synthetic smoke-test fixtures and are outside the benchmark.
 
-To run the HTTP API and PostgreSQL without an inference worker, use `docker compose up --build -d --wait db api`. For a local SQLite-backed developer session, run `uv sync --locked --group ml`, install assets with `python -m scripts.prepare_assets … --local`, then run `uv run --locked python -m lab05.launch --open`. Compose defaults use an isolated local DB and a loopback-bound API port. The `INSPECTION_DATABASE_URL` selects PostgreSQL for both processes.
+To run the HTTP API and PostgreSQL without an inference worker, use `docker compose up --build -d --wait db api`. For a local SQLite-backed developer session, run `uv sync --locked --group ml`, install assets with `python -m scripts.prepare_assets … --local`, then run `uv run --locked --group ml python -m lab05.launch --open`. Compose defaults use an isolated local DB and a loopback-bound API port. The `INSPECTION_DATABASE_URL` selects PostgreSQL for both processes.
+
+## Image quality
+
+The worker can screen photos for blur before defect inference. Set `INSPECTION_MIN_SHARPNESS_BOTTLE` and/or `INSPECTION_MIN_SHARPNESS_SCREW_BAG` as environment variables for the local worker or in Compose's `.env` file. Leave a variable empty to disable the check for that recipe.
+
+When a photo scores below its threshold, the inspection job completes with `result.status = "retake_required"`. The API returns `result.quality` with the method, score, threshold and pass flag. The UI asks for a new photo and displays the sharpness score. Prometheus counts these outcomes as `inspection_image_retakes_total`, with recipe and model version labels. For accepted photos, the same quality fields accompany the usual defect result.
+
+See the [calibration protocol and evaluation](lab04/README.md#image-quality-gate).
 
 ## Operations
 

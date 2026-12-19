@@ -8,6 +8,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .config import Settings
+from .quality import QualityInspector, thresholds_from_environment
 from .versions import validate_weights
 from lab04.releases import catalog, worker_versions
 from visual_inspection.backend import DATABASE_ERRORS, make_backend
@@ -35,7 +36,8 @@ async def work_one(store, inspector, versions):
     try:
         try:
             result = await asyncio.to_thread(inspector.inspect, claim.recipe, claim.payload, claim.version)
-            result["inference_ms"] = round((perf_counter() - started) * 1000, 2)
+            if result.get("status") != "retake_required":
+                result["inference_ms"] = round((perf_counter() - started) * 1000, 2)
         except Exception:
             LOGGER.exception("inference failed job=%s attempt=%s", claim.id, claim.attempt)
             stored = await store.finish(claim, error="inference_error", retryable=True)
@@ -60,12 +62,14 @@ async def work_one(store, inspector, versions):
 async def run(args):
     from lab04.serving import ReleaseInspector
 
+    thresholds = thresholds_from_environment()
     validate_weights()
     store = make_backend(Settings.from_environment())
     await store.open()
     try:
         await store.probe()
-        inspector = await asyncio.to_thread(ReleaseInspector, catalog())
+        release_inspector = await asyncio.to_thread(ReleaseInspector, catalog())
+        inspector = QualityInspector(release_inspector, thresholds)
         versions = worker_versions()
         LOGGER.info("worker ready")
         if args.ready_file is not None:

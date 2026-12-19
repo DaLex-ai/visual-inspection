@@ -16,7 +16,7 @@ const labels = {
 };
 const recipes = {bottle: "Бутылка", screw_bag: "Комплект деталей"};
 const sources = {bottle: "· синтетика", screw_bag: "· синтетика"};
-const stateLabels = {pass: "Тревоги нет", needs_review: "Нужна проверка"};
+const stateLabels = {pass: "Тревоги нет", needs_review: "Нужна проверка", retake_required: "Нужна пересъёмка"};
 const number = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 3});
 let currentPhoto = null;
 let result = null;
@@ -165,6 +165,28 @@ function renderCounts(counts) {
 
 function showResult(row) {
   result = row.result;
+  const retake = result.status === "retake_required";
+  get("reasons-block").hidden = retake;
+  get("duration-block").hidden = retake;
+  get("version-block").hidden = retake;
+  if (retake) {
+    status("review", stateLabels[result.status], "На кадре мало резких деталей. Проверь фокус и освещение, затем загрузи новый снимок.");
+    renderCounts({});
+    get("score-label").textContent = "Резкость / порог";
+    get("score").textContent = number.format(result.quality.score) + " / " + number.format(result.quality.threshold);
+  } else {
+    renderInspection(row.model_version);
+  }
+  get("raw-link").href = "/v1/inspections/" + row.id;
+  get("report").hidden = false;
+  get("evidence-bar").hidden = !result.local_heatmap;
+  get("points-control").hidden = !result.coordinates;
+  addHistory(row);
+  prepareHeatmap(result.local_heatmap);
+  draw();
+}
+
+function renderInspection(version) {
   const needsReview = result.status === "needs_review";
   status(needsReview ? "review" : "pass", stateLabels[result.status], needsReview ?
     "Модель отметила снимок для ручной проверки." :
@@ -172,13 +194,13 @@ function showResult(row) {
   renderReasons(result.reasons, result.status);
   renderCounts(result.counts);
   const metric = ("combined" in result.scores) ? "combined" : "local";
+  get("score-label").textContent = "Балл / порог";
   get("score").textContent = number.format(result.scores[metric]) + " / " + number.format(result.thresholds[metric]);
   get("duration").textContent = number.format(result.inference_ms) + " мс";
-  get("version").textContent = row.model_version;
-  get("raw-link").href = "/v1/inspections/" + row.id;
-  get("report").hidden = false;
-  get("evidence-bar").hidden = !result.local_heatmap;
-  get("points-control").hidden = !result.coordinates;
+  get("version").textContent = version;
+}
+
+function addHistory(row) {
   const list = get("history-list");
   if (!Array.from(list.children).some((li) => li.dataset.id === row.id)) {
     const item = document.createElement("li");
@@ -197,8 +219,6 @@ function showResult(row) {
     if (list.children.length > 8) list.lastChild.remove();
   }
   get("history-panel").hidden = false;
-  prepareHeatmap(result.local_heatmap);
-  draw();
 }
 
 function prepareHeatmap(data) {

@@ -55,7 +55,8 @@ def test_postgres_submission_recovery_rollback_and_metrics():
             old = next(claim for claim in fresh if claim.id == jobs[0])
             second = next(claim for claim in fresh if claim.id == next_jobs[0])
             assert await store.renew(second)
-            assert await store.finish(second, {"status": "pass"})
+            assert await store.finish(second, {"status": "retake_required", "quality": {"passed": False}})
+            assert (await store.get_job(second.id))["result"]["status"] == "retake_required"
             async with store.transaction() as db:
                 await db.execute("UPDATE jobs SET lease_until=0 WHERE id=$1", old.id)
             recovered = await store.claim(worker_versions())
@@ -66,7 +67,14 @@ def test_postgres_submission_recovery_rollback_and_metrics():
             assert await store.counts() == {"succeeded": 2}
             assert (await store.get_job(old.id))["result"]["status"] == "needs_review"
             metrics = Telemetry(store).format_metrics(*await store.read_metrics())
-            assert "inspection_anomaly_alerts_total" in metrics
+            assert (
+                f'inspection_anomaly_alerts_total{{recipe="bottle",version="{original.version}"}} 1'
+                in metrics
+            )
+            assert (
+                f'inspection_image_retakes_total{{recipe="bottle",version="{candidate.version}"}} 1'
+                in metrics
+            )
             assert f'version="{original.version}"' in metrics
         finally:
             await store.close()

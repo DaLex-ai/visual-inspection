@@ -248,7 +248,8 @@ class PostgresStore:
             states = await conn.fetch("SELECT state,count(*) FROM jobs GROUP BY state")
             terminal = await conn.fetch(
                 """SELECT recipe,model_version,state,count(*),
-                   count(*) FILTER (WHERE result::jsonb->>'status'='needs_review') AS alerts
+                   count(*) FILTER (WHERE result::jsonb->>'status'='needs_review') AS alerts,
+                   count(*) FILTER (WHERE result::jsonb->>'status'='retake_required') AS retakes
                    FROM jobs WHERE state IN ('succeeded','failed') GROUP BY recipe,model_version,state"""
             )
             delays = await conn.fetch(

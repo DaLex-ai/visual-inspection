@@ -59,16 +59,18 @@
         <div id="status" class="status idle" role="status" aria-live="polite">Ожидает проверки</div>
         <p id="message" class="result-message">Нажми «Проверить снимок». Здесь появятся результат и возможные причины.</p>
         <div id="report" hidden>
-          <h3>Возможные причины</h3>
-          <ul id="reasons" class="reason-list"></ul>
+          <div id="reasons-block">
+            <h3>Возможные причины</h3>
+            <ul id="reasons" class="reason-list"></ul>
+          </div>
           <div id="counts-block" hidden>
             <h3>Предварительный подсчёт</h3>
             <table><thead><tr><th scope="col">Деталь</th><th scope="col">Найдено</th><th scope="col">Норма</th></tr></thead><tbody id="counts"></tbody></table>
           </div>
           <dl class="details">
-            <div><dt>Балл / порог</dt><dd id="score"></dd></div>
-            <div><dt>Инференс</dt><dd id="duration"></dd></div>
-            <div><dt>Версия модели</dt><dd id="version"></dd></div>
+            <div><dt id="score-label">Балл / порог</dt><dd id="score"></dd></div>
+            <div id="duration-block"><dt>Инференс</dt><dd id="duration"></dd></div>
+            <div id="version-block"><dt>Версия модели</dt><dd id="version"></dd></div>
           </dl>
           <a id="raw-link" class="raw-link" target="_blank" rel="noopener">Открыть ответ API ↗</a>
         </div>

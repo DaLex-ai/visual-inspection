@@ -1,7 +1,7 @@
 x-service: &service
   image: ${INSPECTION_IMAGE:-visual-inspection:local}
   build: .
-  environment:
+  environment: &service-env
     INSPECTION_DATABASE_URL: postgresql://inspection:${POSTGRES_PASSWORD:-inspection-local}@db:5432/inspection
   depends_on:
     db:
@@ -34,6 +34,10 @@ services:
 
   worker:
     <<: *service
+    environment:
+      <<: *service-env
+      INSPECTION_MIN_SHARPNESS_BOTTLE: ${INSPECTION_MIN_SHARPNESS_BOTTLE:-}
+      INSPECTION_MIN_SHARPNESS_SCREW_BAG: ${INSPECTION_MIN_SHARPNESS_SCREW_BAG:-}
     command: [python, -m, lab03.worker]
     volumes:
       - ./model-assets:/model-assets:ro

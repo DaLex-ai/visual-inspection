@@ -6,6 +6,7 @@ __pycache__/
 /runtime/
 /model-assets/
 *.pt
+!/demo-assets/*.pt
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
@@ -15,3 +16,5 @@ coverage.xml
 .env.*
 *.zip
 *.egg-info/
+
+/mlruns/

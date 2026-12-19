@@ -7,7 +7,9 @@ from uuid import uuid4
 
 import asyncpg
 
-from lab03.store import PUBLIC_JOB, SCHEMA, Claim, KeyConflict, QueueFull, Store
+from visual_inspection.queue import PUBLIC_JOB, Claim, KeyConflict, QueueFull, Store, scoped_key
+from sqlalchemy.exc import SQLAlchemyError
+from .migrate import postgres_migrate
 
 # Serialize admission, schema initialization and model activation. Claims use row locks.
 ADMISSION_LOCK = 92471053
@@ -17,6 +19,7 @@ class PostgresStore:
     def __init__(self, settings):
         self.settings = settings
         self.pool: asyncpg.Pool | None = None
+        self.initialized = False
 
     async def open(self):
         pool = await asyncpg.create_pool(
@@ -25,7 +28,7 @@ class PostgresStore:
         self.pool = pool
         try:
             await self.initialize()
-        except (OSError, TimeoutError, asyncpg.PostgresError, asyncpg.InterfaceError):
+        except (OSError, TimeoutError, asyncpg.PostgresError, asyncpg.InterfaceError, SQLAlchemyError):
             # Keep the API alive while Postgres starts. Its schema is initialized on a successful health probe.
             pass
 
@@ -33,18 +36,16 @@ class PostgresStore:
         await self.pool.close()
 
     async def initialize(self):
+        await postgres_migrate(self.settings.dsn)
         async with self.transaction(admission=True) as conn:
-            await conn.execute(
-                SCHEMA.replace("id INTEGER PRIMARY KEY", "id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY")
-                .replace(" REAL", " DOUBLE PRECISION")
-                .replace(" BLOB", " BYTEA")
-            )
             from lab03.versions import model_versions
 
             await conn.executemany(
                 "INSERT INTO active_models VALUES ($1,$2) ON CONFLICT DO NOTHING",
                 list(model_versions().items()),
             )
+
+        self.initialized = True
 
     @asynccontextmanager
     async def transaction(self, *, admission=False):
@@ -58,7 +59,7 @@ class PostgresStore:
             row = await conn.fetchrow(
                 "SELECT current_setting('server_version') AS version, to_regclass('active_models') AS ready"
             )
-        if row["ready"] is None:
+        if row["ready"] is None or not self.initialized:
             await self.initialize()
         return row["version"]
 
@@ -75,14 +76,17 @@ class PostgresStore:
             self.settings.max_attempts,
         )
 
-    async def submit(self, key, mode, recipe, version, images):
+    async def submit(self, key, mode, recipe, version, images, *, owner="__local__", traceparent=None):
+        key = scoped_key(key, owner)
         fingerprint = sha256(
             json.dumps([mode, recipe, [sha256(image).hexdigest() for image in images]]).encode()
         ).hexdigest()
         async with self.transaction(admission=True) as conn:
-            old = await conn.fetchrow("SELECT id,fingerprint FROM batches WHERE idempotency_key=$1", key)
+            old = await conn.fetchrow(
+                "SELECT id,fingerprint,owner FROM batches WHERE idempotency_key=$1", key
+            )
             if old:
-                if old["fingerprint"] != fingerprint:
+                if old["fingerprint"] != fingerprint or old["owner"] != owner:
                     raise KeyConflict
                 ids = await conn.fetch("SELECT id FROM jobs WHERE batch_id=$1 ORDER BY position", old["id"])
                 return old["id"], [row["id"] for row in ids], True
@@ -97,7 +101,15 @@ class PostgresStore:
                     raise ValueError(f"No active model for {recipe}")
             batch = uuid4().hex
             ids = [uuid4().hex for _ in images]
-            await conn.execute("INSERT INTO batches VALUES ($1,$2,$3,$4)", batch, key, fingerprint, now)
+            await conn.execute(
+                "INSERT INTO batches(id,idempotency_key,fingerprint,created_at,owner,traceparent) VALUES ($1,$2,$3,$4,$5,$6)",
+                batch,
+                key,
+                fingerprint,
+                now,
+                owner,
+                traceparent,
+            )
             await conn.executemany(
                 """INSERT INTO jobs (id,batch_id,position,recipe,model_version,state,payload,available_at)
                    VALUES ($1,$2,$3,$4,$5,'queued',$6,$7)""",
@@ -115,7 +127,7 @@ class PostgresStore:
             now = await self.now(conn)
             await self.reap(conn, now)
             row = await conn.fetchrow(
-                """SELECT id,recipe,model_version,payload,attempts FROM jobs
+                """SELECT id,recipe,model_version,payload,attempts,(SELECT traceparent FROM batches WHERE batches.id=jobs.batch_id) AS traceparent FROM jobs
                    WHERE ((state='queued' AND available_at<=$1) OR (state='running' AND lease_until<=$1))
                    AND model_version=ANY($2::text[])
                    ORDER BY available_at,batch_id,position LIMIT 1 FOR UPDATE SKIP LOCKED""",
@@ -134,7 +146,13 @@ class PostgresStore:
                 row["id"],
             )
             return Claim(
-                row["id"], row["recipe"], row["model_version"], row["payload"], token, row["attempts"] + 1
+                row["id"],
+                row["recipe"],
+                row["model_version"],
+                row["payload"],
+                token,
+                row["attempts"] + 1,
+                row["traceparent"],
             )
 
     async def renew(self, claim):
@@ -175,12 +193,18 @@ class PostgresStore:
             is True
         )
 
-    async def get_job(self, job_id):
-        row = await self.pool.fetchrow(PUBLIC_JOB + " WHERE jobs.id=$1", job_id)
+    async def get_job(self, job_id, *, owner=None):
+        row = await self.pool.fetchrow(
+            PUBLIC_JOB + " WHERE jobs.id=$1 AND ($2::text IS NULL OR batches.owner=$2)", job_id, owner
+        )
         return Store.public(row) if row else None
 
-    async def get_batch(self, batch_id):
-        rows = await self.pool.fetch(PUBLIC_JOB + " WHERE batch_id=$1 ORDER BY position", batch_id)
+    async def get_batch(self, batch_id, *, owner=None):
+        rows = await self.pool.fetch(
+            PUBLIC_JOB + " WHERE batch_id=$1 AND ($2::text IS NULL OR batches.owner=$2) ORDER BY position",
+            batch_id,
+            owner,
+        )
         return [Store.public(row) for row in rows]
 
     async def counts(self):

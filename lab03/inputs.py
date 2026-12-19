@@ -11,7 +11,7 @@ class InvalidImage(ValueError):
 
 def read_image(payload):
     try:
-        with Image.open(BytesIO(payload)) as source:
+        with Image.open(BytesIO(payload), formats=("JPEG", "PNG")) as source:
             if source.format not in ("JPEG", "PNG") or source.n_frames != 1:
                 raise InvalidImage("Expected one JPEG or PNG image.")
             if source.width * source.height > MAX_PIXELS:

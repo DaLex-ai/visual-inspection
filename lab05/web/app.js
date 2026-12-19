@@ -97,7 +97,7 @@ function acceptFile(file) {
 async function updateConnection() {
   const dot = get("connection-dot");
   try {
-    const response = await fetch("/health", {cache: "no-store"});
+    const response = await fetch("/healthz", {cache: "no-store"});
     if (!response.ok) throw new Error();
     get("connection-label").textContent = "API подключён";
     dot.className = "online";

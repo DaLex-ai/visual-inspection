@@ -1,8 +1,12 @@
 x-service: &service
   image: ${INSPECTION_IMAGE:-visual-inspection:local}
-  build: .
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
   environment: &service-env
     INSPECTION_DATABASE_URL: postgresql://inspection:${POSTGRES_PASSWORD:-inspection-local}@db:5432/inspection
+    INSPECTION_ENVIRONMENT: ${INSPECTION_ENVIRONMENT:-local}
+    INSPECTION_REQUESTS_PER_MINUTE: ${INSPECTION_REQUESTS_PER_MINUTE:-300}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
   depends_on:
     db:
       condition: service_healthy
@@ -24,6 +28,14 @@ services:
 
   api:
     <<: *service
+    build: .
+    environment:
+      <<: *service-env
+      INSPECTION_USERS: ${INSPECTION_USERS:-}
+      INSPECTION_OPERATORS: ${INSPECTION_OPERATORS:-}
+      INSPECTION_UPLOAD_SLOTS: ${INSPECTION_UPLOAD_SLOTS:-4}
+      INSPECTION_UPLOAD_TIMEOUT: ${INSPECTION_UPLOAD_TIMEOUT:-15}
+    mem_limit: 512m
     ports:
       - "127.0.0.1:${INSPECTION_PORT:-8000}:8000"
     healthcheck:
@@ -36,12 +48,14 @@ services:
     <<: *service
     environment:
       <<: *service-env
+      INSPECTION_ENVIRONMENT: local
       INSPECTION_SHARPNESS_METHOD: ${INSPECTION_SHARPNESS_METHOD:-}
       INSPECTION_MIN_SHARPNESS_BOTTLE: ${INSPECTION_MIN_SHARPNESS_BOTTLE:-}
       INSPECTION_MIN_SHARPNESS_SCREW_BAG: ${INSPECTION_MIN_SHARPNESS_SCREW_BAG:-}
-    command: [python, -m, lab03.worker]
+    command: [python, -m, visual_inspection.worker]
     volumes:
       - ./model-assets:/model-assets:ro
+      - ./demo-assets:/demo-assets:ro
 
 volumes:
   database:

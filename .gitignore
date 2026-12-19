@@ -1,0 +1,17 @@
+/data/
+/local-reports/
+__pycache__/
+.venv/
+
+/runtime/
+/model-assets/
+*.pt
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+.env
+.env.*
+*.zip
+*.egg-info/

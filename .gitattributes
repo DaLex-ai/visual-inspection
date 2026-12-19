@@ -1,0 +1,3 @@
+* text=auto eol=lf
+*.png binary
+lab02/keypoints.py whitespace=-blank-at-eof

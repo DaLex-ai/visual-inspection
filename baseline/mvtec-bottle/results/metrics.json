@@ -1,0 +1,56 @@
+{
+  "test_count": 83,
+  "anomaly_prevalence": 0.7590361445783133,
+  "positive_pixel_fraction": 0.057866475668298195,
+  "evaluation_seconds": 7.75,
+  "models": {
+    "autoencoder": {
+      "image_average_precision": 0.9325317986279651,
+      "image_auroc": 0.7817460317460317,
+      "pixel_average_precision": 0.15540912299303186,
+      "threshold": 0.2733572721481323,
+      "false_alarms": 0,
+      "normal_test_count": 20,
+      "detected_by_kind": {
+        "broken_large": {
+          "detected": 13,
+          "count": 20
+        },
+        "broken_small": {
+          "detected": 16,
+          "count": 22
+        },
+        "contamination": {
+          "detected": 6,
+          "count": 21
+        }
+      },
+      "highest_scoring_normal": "test/good/013.png",
+      "lowest_scoring_defect": "test/broken_small/005.png"
+    },
+    "patch_statistics": {
+      "image_average_precision": 0.9983248974619714,
+      "image_auroc": 0.9944444444444445,
+      "pixel_average_precision": 0.6852816452195722,
+      "threshold": 6.133376598358154,
+      "false_alarms": 1,
+      "normal_test_count": 20,
+      "detected_by_kind": {
+        "broken_large": {
+          "detected": 20,
+          "count": 20
+        },
+        "broken_small": {
+          "detected": 22,
+          "count": 22
+        },
+        "contamination": {
+          "detected": 20,
+          "count": 21
+        }
+      },
+      "highest_scoring_normal": "test/good/006.png",
+      "lowest_scoring_defect": "test/contamination/019.png"
+    }
+  }
+}

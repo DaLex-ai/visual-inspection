@@ -1,0 +1,98 @@
+{
+  "dataset_scope": "Previously evaluated official tests; paired retrospective stress test.",
+  "conditions": {
+    "original": "unchanged",
+    "dark_0_65": "brightness multiplied by 0.65",
+    "blur_1_2pct": "Gaussian radius 1.2% of the shorter image edge"
+  },
+  "score_unit": "model score, not a probability",
+  "versions": {
+    "patch_statistics": "bottle-405b5ef348083a31aef0",
+    "combined": "screw_bag-d1d35d897ab2945496d1",
+    "autoencoder": "bottle-ae-c921409a1e546d983652"
+  },
+  "results": {
+    "bottle": {
+      "original": {
+        "n": 83,
+        "threshold": 6.133376598358154,
+        "median_score": 32.929718017578125,
+        "alarm_rate": 0.7590361445783133,
+        "score_ks_vs_original": 0.0,
+        "image_ap": 0.9983248974619714,
+        "image_auroc": 0.9944444444444445,
+        "false_alarms": 1,
+        "normal_count": 20,
+        "detected": 62,
+        "anomaly_count": 63
+      },
+      "dark_0_65": {
+        "n": 83,
+        "threshold": 6.133376598358154,
+        "median_score": 48.36262893676758,
+        "alarm_rate": 1.0,
+        "score_ks_vs_original": 0.8313253012048193,
+        "image_ap": 0.9575145176783333,
+        "image_auroc": 0.8666666666666666,
+        "false_alarms": 20,
+        "normal_count": 20,
+        "detected": 63,
+        "anomaly_count": 63
+      },
+      "blur_1_2pct": {
+        "n": 83,
+        "threshold": 6.133376598358154,
+        "median_score": 30.81412696838379,
+        "alarm_rate": 0.963855421686747,
+        "score_ks_vs_original": 0.24096385542168675,
+        "image_ap": 0.997032926230921,
+        "image_auroc": 0.9888888888888888,
+        "false_alarms": 17,
+        "normal_count": 20,
+        "detected": 63,
+        "anomaly_count": 63
+      }
+    },
+    "screw_bag": {
+      "original": {
+        "n": 341,
+        "threshold": 1.5015404152279035,
+        "median_score": 0.9786926204202626,
+        "alarm_rate": 0.18475073313782991,
+        "score_ks_vs_original": 0.0,
+        "image_ap": 0.8275852391900106,
+        "image_auroc": 0.7168388352421589,
+        "false_alarms": 4,
+        "normal_count": 122,
+        "detected": 59,
+        "anomaly_count": 219
+      },
+      "dark_0_65": {
+        "n": 341,
+        "threshold": 1.5015404152279035,
+        "median_score": 0.9444923883481164,
+        "alarm_rate": 0.18181818181818182,
+        "score_ks_vs_original": 0.05865102639296188,
+        "image_ap": 0.8322864182254818,
+        "image_auroc": 0.7226775956284153,
+        "false_alarms": 4,
+        "normal_count": 122,
+        "detected": 58,
+        "anomaly_count": 219
+      },
+      "blur_1_2pct": {
+        "n": 341,
+        "threshold": 1.5015404152279035,
+        "median_score": 2.315675062532083,
+        "alarm_rate": 1.0,
+        "score_ks_vs_original": 0.9090909090909091,
+        "image_ap": 0.6626627479231473,
+        "image_auroc": 0.5420503031664047,
+        "false_alarms": 122,
+        "normal_count": 122,
+        "detected": 219,
+        "anomaly_count": 219
+      }
+    }
+  }
+}

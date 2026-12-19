@@ -1,0 +1,208 @@
+{
+  "normal_test_count": 122,
+  "test_count": 341,
+  "structural_local_pixel_ap": 0.05535622154815123,
+  "detection": {
+    "local": {
+      "false_alarms": 10,
+      "structural_anomalies": {
+        "auroc_vs_good": 0.6696321471411436,
+        "ap_vs_good": 0.5869521864248716,
+        "detected": 12,
+        "count": 82
+      },
+      "logical_anomalies": {
+        "auroc_vs_good": 0.5764030154361613,
+        "ap_vs_good": 0.5670981910766117,
+        "detected": 7,
+        "count": 137
+      }
+    },
+    "composition": {
+      "false_alarms": 4,
+      "structural_anomalies": {
+        "auroc_vs_good": 0.6488904438224711,
+        "ap_vs_good": 0.5653764535655332,
+        "detected": 12,
+        "count": 82
+      },
+      "logical_anomalies": {
+        "auroc_vs_good": 0.7477563719037931,
+        "ap_vs_good": 0.7892980714010421,
+        "detected": 43,
+        "count": 137
+      }
+    },
+    "combined": {
+      "false_alarms": 4,
+      "structural_anomalies": {
+        "auroc_vs_good": 0.6821771291483406,
+        "ap_vs_good": 0.6002765672898712,
+        "detected": 16,
+        "count": 82
+      },
+      "logical_anomalies": {
+        "auroc_vs_good": 0.737585257867656,
+        "ap_vs_good": 0.7840333875139206,
+        "detected": 43,
+        "count": 137
+      }
+    }
+  },
+  "reasons": {
+    "micro_f1": 0.2702702702702703,
+    "macro_f1": 0.2483471188309898,
+    "macro_f1_count_based_reasons": 0.41391186471831637,
+    "exact_match_all": 0.39002932551319647,
+    "exact_match_defective": 0.0684931506849315,
+    "coverage_on_defective": 0.2557077625570776,
+    "additional_part_reason_and_location": {
+      "correct_reason_and_center": 0,
+      "correct_reason_and_neighborhood": 11,
+      "neighborhood_radius_at_320x220": 10,
+      "positive_additional_part_reasons": 48
+    },
+    "by_type": {
+      "1_additional_long_screw": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 6,
+        "support": 6,
+        "f1": 0.0
+      },
+      "1_additional_nut": {
+        "tp": 1,
+        "fp": 2,
+        "fn": 11,
+        "support": 12,
+        "f1": 0.13333333333333333
+      },
+      "1_additional_short_screw": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 6,
+        "support": 6,
+        "f1": 0.0
+      },
+      "1_additional_washer": {
+        "tp": 5,
+        "fp": 3,
+        "fn": 7,
+        "support": 12,
+        "f1": 0.5
+      },
+      "1_missing_long_screw": {
+        "tp": 0,
+        "fp": 12,
+        "fn": 6,
+        "support": 6,
+        "f1": 0.0
+      },
+      "1_missing_nut": {
+        "tp": 11,
+        "fp": 8,
+        "fn": 1,
+        "support": 12,
+        "f1": 0.7096774193548387
+      },
+      "1_missing_short_screw": {
+        "tp": 0,
+        "fp": 5,
+        "fn": 6,
+        "support": 6,
+        "f1": 0.0
+      },
+      "1_missing_washer": {
+        "tp": 11,
+        "fp": 13,
+        "fn": 1,
+        "support": 12,
+        "f1": 0.6111111111111112
+      },
+      "1_very_short_screw": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "support": 17,
+        "f1": 0.0
+      },
+      "2_additional_nuts": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 4,
+        "support": 6,
+        "f1": 0.5
+      },
+      "2_additional_washers": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "support": 6,
+        "f1": 0.6666666666666666
+      },
+      "2_missing_nuts": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 0,
+        "support": 6,
+        "f1": 0.9230769230769231
+      },
+      "2_missing_washers": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 0,
+        "support": 6,
+        "f1": 0.9230769230769231
+      },
+      "2_very_short_screws": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 7,
+        "support": 7,
+        "f1": 0.0
+      },
+      "bag_broken": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 16,
+        "support": 16,
+        "f1": 0.0
+      },
+      "color": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 16,
+        "support": 16,
+        "f1": 0.0
+      },
+      "contamination": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 25,
+        "support": 25,
+        "f1": 0.0
+      },
+      "part_broken": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 25,
+        "support": 25,
+        "f1": 0.0
+      },
+      "screw_too_long": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 21,
+        "support": 21,
+        "f1": 0.0
+      },
+      "screw_too_short": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 20,
+        "support": 20,
+        "f1": 0.0
+      }
+    }
+  }
+}

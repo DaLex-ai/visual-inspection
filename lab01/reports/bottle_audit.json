@@ -1,0 +1,22 @@
+{
+  "seed": 42,
+  "counts": {
+    "train": 167,
+    "val": 42,
+    "test": 83
+  },
+  "test_counts": {
+    "good": 20,
+    "broken_large": 20,
+    "broken_small": 22,
+    "contamination": 21
+  },
+  "mask_count": 63,
+  "mirror": "foersben/mvtec-ad",
+  "revision": "c75b39616f84db43677bcc8228caaafaf5096d7f",
+  "near_duplicate_rule": "RMSE on 32x32 RGB thumbnails with pixel values in [0, 1]",
+  "near_rmse_max": 0.00784313725490196,
+  "exact_dev_test_pairs": [],
+  "near_pairs_between_partitions": [],
+  "limitations": "No verified batch or physical bottle IDs. Thumbnail matching is a heuristic."
+}

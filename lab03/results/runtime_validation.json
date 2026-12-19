@@ -1,0 +1,43 @@
+{
+  "api_restart_preserved_result": true,
+  "invalid_image_http_status": 422,
+  "idempotency_same_job": true,
+  "idempotency_conflict_http_status": 409,
+  "queue_full_http_status": 429,
+  "queue_capacity": 3,
+  "abandoned_job_attempts": 2,
+  "batch_size": 2,
+  "burst_requests": 12,
+  "burst_accepted": 4,
+  "burst_rejected": 8,
+  "burst_finished_in_seconds": 0.654,
+  "burst_median_queue_to_result_ms": 211.64,
+  "burst_completed_per_second": 6.11,
+  "median_inference_ms": {
+    "bottle": 30.56,
+    "screw_bag": 88.15
+  },
+  "model_versions": {
+    "bottle": "bottle-405b5ef348083a31aef0",
+    "screw_bag": "screw_bag-d1d35d897ab2945496d1"
+  },
+  "example_outcomes": {
+    "bottle": {
+      "status": "needs_review",
+      "reason_status": "undetermined",
+      "reasons": []
+    },
+    "screw_bag": {
+      "status": "needs_review",
+      "reason_status": "predicted",
+      "reasons": [
+        "1_missing_nut",
+        "1_additional_washer"
+      ]
+    }
+  },
+  "test_environment": {
+    "platform": "linux",
+    "python": "3.12.14"
+  }
+}

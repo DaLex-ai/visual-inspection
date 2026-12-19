@@ -1,0 +1,20 @@
+{
+  "browser": "Chromium",
+  "launch": "API and CPU worker",
+  "checks": [
+    "live inference for both recipes",
+    "local PNG upload",
+    "overlay enabled/disabled",
+    "mobile layout without horizontal scrolling",
+    "session history",
+    "raw API result link"
+  ],
+  "versions": {
+    "bottle": "bottle-405b5ef348083a31aef0",
+    "screw_bag": "screw_bag-d1d35d897ab2945496d1"
+  },
+  "kit_reasons": [
+    "1_missing_nut",
+    "1_additional_washer"
+  ]
+}

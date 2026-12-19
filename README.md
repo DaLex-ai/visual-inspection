@@ -24,7 +24,7 @@ To run the HTTP API and PostgreSQL without an inference worker, use `docker comp
 
 ## Image quality
 
-The worker can screen photos for blur before defect inference. Set `INSPECTION_MIN_SHARPNESS_BOTTLE` and/or `INSPECTION_MIN_SHARPNESS_SCREW_BAG` as environment variables for the local worker or in Compose's `.env` file. Leave a variable empty to disable the check for that recipe.
+The worker can screen photos for blur before defect inference. Set `INSPECTION_MIN_SHARPNESS_BOTTLE` and/or `INSPECTION_MIN_SHARPNESS_SCREW_BAG` as environment variables for the local worker or in Compose's `.env` file. Leave a variable empty to disable the check for that recipe. The default method is `laplacian_variance_v1`. Set `INSPECTION_SHARPNESS_METHOD=contrast_normalized_laplacian_v1` to use the normalized score and configure thresholds calibrated for that method. Each method uses a different score scale.
 
 When a photo scores below its threshold, the inspection job completes with `result.status = "retake_required"`. The API returns `result.quality` with the method, score, threshold and pass flag. The UI asks for a new photo and displays the sharpness score. Prometheus counts these outcomes as `inspection_image_retakes_total`, with recipe and model version labels. For accepted photos, the same quality fields accompany the usual defect result.
 

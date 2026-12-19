@@ -5,15 +5,18 @@ from io import BytesIO
 from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 import pytest
 
 from lab03.api import create_app
 from lab03.config import Settings
 from lab03.quality import (
     METHOD,
+    METHOD_VARIABLE,
+    NORMALIZED_METHOD,
     THRESHOLD_VARIABLES,
     QualityInspector,
+    method_from_environment,
     sharpness,
     thresholds_from_environment,
 )
@@ -39,10 +42,29 @@ def png(image):
     return output.getvalue()
 
 
-def test_sharpness_orders_clear_and_blurred(photos):
+@pytest.mark.parametrize("method", [METHOD, NORMALIZED_METHOD])
+def test_sharpness_orders_clear_and_blurred(photos, method):
     clear, blurred = photos
-    assert sharpness(clear) > sharpness(blurred) > sharpness(Image.new("RGB", (256, 256))) == 0
-    assert sharpness(Image.new("RGB", (1024, 1))) == 0
+    flat = Image.new("RGB", (256, 256))
+    assert sharpness(clear, method) > sharpness(blurred, method) > sharpness(flat, method) == 0
+    assert sharpness(Image.new("RGB", (1024, 1)), method) == 0
+
+
+def test_normalized_score_is_stable_under_dimming(photos):
+    clear, _ = photos
+    darker = ImageEnhance.Brightness(clear).enhance(0.65)
+    assert sharpness(darker) < 0.6 * sharpness(clear)
+    assert sharpness(darker, NORMALIZED_METHOD) == pytest.approx(sharpness(clear, NORMALIZED_METHOD), rel=0.1)
+
+
+def test_sharpness_method_configuration(monkeypatch):
+    monkeypatch.delenv(METHOD_VARIABLE, raising=False)
+    assert method_from_environment() == METHOD
+    monkeypatch.setenv(METHOD_VARIABLE, NORMALIZED_METHOD)
+    assert method_from_environment() == NORMALIZED_METHOD
+    monkeypatch.setenv(METHOD_VARIABLE, "invalid")
+    with pytest.raises(ValueError, match=METHOD_VARIABLE):
+        method_from_environment()
 
 
 @pytest.mark.parametrize("invalid", ["invalid", "0", "-1", "inf", "nan"])
@@ -70,14 +92,15 @@ def test_threshold_is_opt_in_per_recipe(monkeypatch, photos):
     model.inspect.assert_called_with("screw_bag", clear, "v2")
 
 
-def test_mixed_batch_persists_retakes_without_inference_or_anomaly_alerts(tmp_path, photos):
+@pytest.mark.parametrize("method", [METHOD, NORMALIZED_METHOD])
+def test_mixed_batch_persists_retakes_without_inference_or_anomaly_alerts(tmp_path, photos, method):
     clear, blurred = photos
-    threshold = (sharpness(clear) + sharpness(blurred)) / 2
+    threshold = (sharpness(clear, method) + sharpness(blurred, method)) / 2
     settings = Settings(tmp_path / "jobs.db")
     versions = worker_versions()
     model = Mock()
     model.inspect.return_value = {"status": "pass", "scores": {"local": 0.1}}
-    inspector = QualityInspector(model, {"bottle": threshold})
+    inspector = QualityInspector(model, {"bottle": threshold}, method)
     files = [
         ("images", ("blur.png", png(blurred), "image/png")),
         ("images", ("ok.png", png(clear), "image/png")),
@@ -107,8 +130,8 @@ def test_mixed_batch_persists_retakes_without_inference_or_anomaly_alerts(tmp_pa
             "status": "retake_required",
             "image": {"width": 256, "height": 256},
             "quality": {
-                "method": METHOD,
-                "score": sharpness(blurred),
+                "method": method,
+                "score": sharpness(blurred, method),
                 "threshold": threshold,
                 "passed": False,
             },

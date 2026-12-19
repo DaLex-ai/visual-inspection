@@ -36,6 +36,7 @@ services:
     <<: *service
     environment:
       <<: *service-env
+      INSPECTION_SHARPNESS_METHOD: ${INSPECTION_SHARPNESS_METHOD:-}
       INSPECTION_MIN_SHARPNESS_BOTTLE: ${INSPECTION_MIN_SHARPNESS_BOTTLE:-}
       INSPECTION_MIN_SHARPNESS_SCREW_BAG: ${INSPECTION_MIN_SHARPNESS_SCREW_BAG:-}
     command: [python, -m, lab03.worker]

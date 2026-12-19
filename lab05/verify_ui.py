@@ -10,11 +10,11 @@ import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageEnhance, ImageFilter
 from playwright.sync_api import expect, sync_playwright
 
 from lab03.config import PROJECT
-from lab03.quality import THRESHOLD_VARIABLES, sharpness
+from lab03.quality import METHOD_VARIABLE, NORMALIZED_METHOD, THRESHOLD_VARIABLES, sharpness
 from lab05.launch import stop
 
 
@@ -23,12 +23,17 @@ def check(output, screenshot, chromium=None):
         work = Path(temporary)
         clear = PROJECT / "lab03/examples/screw_bag.png"
         blurred = work / "blurred.png"
+        dark = work / "dark.png"
         with Image.open(clear) as source:
             degraded = source.filter(ImageFilter.GaussianBlur(radius=0.012 * min(source.size)))
             degraded.save(blurred)
-            demo_threshold = (sharpness(source) + sharpness(degraded)) / 2
+            ImageEnhance.Brightness(source).enhance(0.65).save(dark)
+            demo_threshold = (
+                sharpness(source, NORMALIZED_METHOD) + sharpness(degraded, NORMALIZED_METHOD)
+            ) / 2
         environment = os.environ.copy()
         environment.pop(THRESHOLD_VARIABLES["bottle"], None)
+        environment[METHOD_VARIABLE] = NORMALIZED_METHOD
         environment[THRESHOLD_VARIABLES["screw_bag"]] = str(demo_threshold)
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -141,11 +146,19 @@ def check(output, screenshot, chromium=None):
                     assert retake_route is not None
                     retake = page.request.get(retake_route).json()["result"]
                     assert retake["status"] == "retake_required" and not retake["quality"]["passed"]
+                    assert retake["quality"]["method"] == NORMALIZED_METHOD
                     assert "inference_ms" not in retake
 
-                    page.locator("#file").set_input_files(str(clear))
+                    page.locator("#file").set_input_files(str(dark))
                     run.click()
                     expect(page.locator("#evidence-bar")).to_be_visible(timeout=20000)
+                    dark_route = page.locator("#raw-link").get_attribute("href")
+                    assert dark_route is not None
+                    dark_result = page.request.get(dark_route).json()["result"]
+                    assert (
+                        dark_result["quality"]["passed"]
+                        and dark_result["quality"]["method"] == NORMALIZED_METHOD
+                    )
                     expect(page.locator("#reasons-block")).to_be_visible()
                     expect(page.locator("#score-label")).to_have_text("Балл / порог")
                     assert not errors, errors
@@ -175,7 +188,7 @@ def check(output, screenshot, chromium=None):
             "mobile layout without horizontal scrolling",
             "session history",
             "raw API result link",
-            "blurred photo retake followed by a clear photo",
+            "blurred photo retake followed by a dark photo accepted for inference",
         ],
         "versions": {"bottle": bottle_result["model_version"], "screw_bag": kit_result["model_version"]},
         "kit_reasons": [item["code"] for item in kit_result["result"]["reasons"]],

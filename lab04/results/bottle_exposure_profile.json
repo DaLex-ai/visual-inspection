@@ -1,0 +1,5 @@
+{
+  "target_luma": 255.0,
+  "trigger_below": 210.0,
+  "max_gain": 1.6
+}

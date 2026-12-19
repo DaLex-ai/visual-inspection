@@ -134,6 +134,46 @@ uv run --locked --group ml python -m lab05.launch --db local-reports/contrast-de
 
 Выбери «Комплект деталей». Встроенный пример и `local-reports/screw_bag_dark.png` должны получить отчёт модели, а `local-reports/screw_bag_blurred.png` должен показать «Нужна пересъёмка». В JSON у каждого результата будет `quality.method`. Порог 0,10 выбран для синтетического примера.
 
+## Bottle exposure correction
+
+На снимках бутылок фон светлый. Кандидат оценивает его по 90-му перцентилю яркости и при умеренном затемнении умножает каналы RGB на рассчитанный коэффициент. Целевая яркость (255) и порог включения (210) рассчитаны на 42 нормальных кадрах валидации и их затемнённых копиях. Максимально допустимый коэффициент усиления зафиксирован на 1,6. При более сильном затемнении преобразование пропускается. Веса, порог аномалии и расчёт карты дефектов остаются прежними.
+
+На тех же 83 тестовых кадрах сравнили базовую версию и кандидата. Фильтр резкости выключили в обоих вариантах, чтобы измерить эффект только коррекции экспозиции.
+
+| Условие | Кадры с коррекцией | Ложные тревоги из 20, база → кандидат | Найденные дефекты из 63, база → кандидат |
+|---|---:|---:|---:|
+| Исходные кадры | 0/83 | 1 → 1 | 62 → 62 |
+| Яркость 65% | 83/83 | 20 → 1 | 63 → 62 |
+
+На исходных кадрах решения совпали для каждого снимка. После коррекции затемнённых кадров исчезли 19 ложных тревог и одна тревога на кадре с дефектом. Это повторная проверка на ранее изученном тесте с синтетическим затемнением. Для других фонов и условий освещения результат требует отдельной проверки. Базовая версия остаётся активной по умолчанию. [Полный отчёт](results/bottle_exposure.json) и [профиль из валидации](results/bottle_exposure_profile.json).
+
+Воспроизведение эксперимента
+
+```bash
+uv run --locked --group ml python -m lab04.exposure_eval --output local-reports/bottle-exposure.json --profile local-reports/bottle-exposure-profile.json
+```
+
+Команда ожидает бутылки в `data/bottle`. Если датасет лежит в другом месте, передай `--bottle` с путём к каталогу категории.
+
+Для ручной проверки создай затемнённую копию кадра `data/bottle/test/good/000.png` и запусти приложение с отдельной базой.
+
+```powershell
+$env:INSPECTION_DB = "local-reports/bottle-exposure-demo.sqlite3"
+Remove-Item Env:INSPECTION_MIN_SHARPNESS_BOTTLE -ErrorAction SilentlyContinue
+uv run --locked --group ml python -c "from pathlib import Path; from PIL import Image, ImageEnhance; out=Path('local-reports'); out.mkdir(exist_ok=True); im=Image.open('data/bottle/test/good/000.png').convert('RGB'); ImageEnhance.Brightness(im).enhance(0.65).save(out / 'bottle-good-dark-065.png')"
+uv run --locked --group ml python -m lab05.launch --db $env:INSPECTION_DB --open
+```
+
+В интерфейсе выбери бутылку, загрузи `local-reports/bottle-good-dark-065.png` и запусти проверку. Базовая версия запросит проверку. Для сравнения во втором окне PowerShell активируй кандидата в той же базе и отправь это же изображение новым заданием. Кандидат пропустит кадр.
+
+```powershell
+$env:INSPECTION_DB = "local-reports/bottle-exposure-demo.sqlite3"
+$version = uv run --locked --group ml python -c "from lab04.releases import worker_versions; print(worker_versions()['patch_statistics_exposure'])"
+uv run --locked --group ml python -m lab04.registry promote bottle $version
+```
+
+Кандидат указывает фактический коэффициент в `result.exposure.gain`, а версию — в `model_version` результата API. Вернуться к прежней версии можно командой `uv run --locked --group ml python -m lab04.registry rollback bottle`.
+
 ## Воспроизводимость обучения
 
 Модель комплектности повторно обучена командой из второй лабораторной на CPU. Совпали параметры тензоров, эпоха выбора и пороги. Результат сверки сохранён в `results/retraining.json`.

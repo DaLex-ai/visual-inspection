@@ -25,7 +25,9 @@ def test_postgres_submission_recovery_rollback_and_metrics():
 
     async def scenario():
         store = PostgresStore(settings)
-        original, _, candidate = catalog()
+        releases = {release.method: release for release in catalog()}
+        original = releases["patch_statistics"]
+        candidate = releases["autoencoder"]
         await store.open()
         try:
             assert await store.probe()

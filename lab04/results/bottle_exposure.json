@@ -1,0 +1,52 @@
+{
+  "dataset_scope": "Previously evaluated official bottle test, paired retrospective stress test.",
+  "calibration_count": 42,
+  "model_version": "bottle-405b5ef348083a31aef0",
+  "model_threshold": 6.133376598358154,
+  "sharpness_gate": "disabled for both arms to isolate detector behavior",
+  "profile": {
+    "target_luma": 255.0,
+    "trigger_below": 210.0,
+    "max_gain": 1.6
+  },
+  "results": {
+    "original": {
+      "correction_applied": 0,
+      "baseline": {
+        "normal_count": 20,
+        "defective_count": 63,
+        "false_alerts": 1,
+        "detected_defects": 62
+      },
+      "candidate": {
+        "normal_count": 20,
+        "defective_count": 63,
+        "false_alerts": 1,
+        "detected_defects": 62
+      },
+      "normal_alerts_removed": 0,
+      "normal_alerts_added": 0,
+      "defect_alerts_removed": 0,
+      "defect_alerts_added": 0
+    },
+    "dark_0_65": {
+      "correction_applied": 83,
+      "baseline": {
+        "normal_count": 20,
+        "defective_count": 63,
+        "false_alerts": 20,
+        "detected_defects": 63
+      },
+      "candidate": {
+        "normal_count": 20,
+        "defective_count": 63,
+        "false_alerts": 1,
+        "detected_defects": 62
+      },
+      "normal_alerts_removed": 19,
+      "normal_alerts_added": 0,
+      "defect_alerts_removed": 1,
+      "defect_alerts_added": 0
+    }
+  }
+}

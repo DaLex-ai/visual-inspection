@@ -60,6 +60,7 @@ async def work_one(store, inspector, versions):
 
 
 async def run(args):
+    from lab04.exposure_serving import ExposureReleaseInspector
     from lab04.serving import ReleaseInspector
 
     thresholds = thresholds_from_environment()
@@ -70,7 +71,7 @@ async def run(args):
     try:
         await store.probe()
         release_inspector = await asyncio.to_thread(ReleaseInspector, catalog())
-        inspector = QualityInspector(release_inspector, thresholds, method)
+        inspector = QualityInspector(ExposureReleaseInspector(release_inspector), thresholds, method)
         versions = worker_versions()
         LOGGER.info("worker ready")
         if args.ready_file is not None:

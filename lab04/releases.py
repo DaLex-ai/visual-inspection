@@ -6,7 +6,9 @@ from hashlib import sha256
 from pathlib import Path
 from time import time
 
-from lab03.versions import model_versions
+from lab03.versions import artifact_digest, model_versions
+from lab04.exposure import METHOD as EXPOSURE_METHOD
+from lab04.exposure import PROFILE_PATH
 
 
 @dataclass(frozen=True)
@@ -23,10 +25,19 @@ def catalog():
     digest.update(baseline["bottle"].encode())
     digest.update(Path(__file__).with_name("serving.py").read_bytes())
     candidate = f"bottle-ae-{digest.hexdigest()[:20]}"
+    exposure_digest = sha256(baseline["bottle"].encode())
+    for path in (
+        Path(__file__).with_name("exposure.py"),
+        Path(__file__).with_name("exposure_serving.py"),
+        PROFILE_PATH,
+    ):
+        exposure_digest.update(artifact_digest(path))
+    exposure = f"bottle-exposure-{exposure_digest.hexdigest()[:20]}"
     return (
         Release("bottle", baseline["bottle"], "patch_statistics"),
         Release("screw_bag", baseline["screw_bag"], "combined"),
         Release("bottle", candidate, "autoencoder"),
+        Release("bottle", exposure, EXPOSURE_METHOD),
     )
 
 

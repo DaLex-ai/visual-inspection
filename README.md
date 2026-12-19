@@ -30,6 +30,10 @@ When a photo scores below its threshold, the inspection job completes with `resu
 
 See the [calibration protocol and evaluation](lab04/README.md#image-quality-gate).
 
+## Bottle exposure correction
+
+The registry includes an optional bottle release with exposure correction before the existing defect detector. It keeps the original weights and anomaly threshold. See the [paired test results and promotion instructions](lab04/README.md#bottle-exposure-correction).
+
 ## Operations
 
 | URL | What it checks |

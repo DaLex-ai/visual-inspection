@@ -52,7 +52,19 @@ class SQLiteBackend:
         return await asyncio.to_thread(self.registry.switch, recipe, version)
 
     def __getattr__(self, name):
-        if name not in {"submit", "claim", "renew", "finish", "counts", "get_job", "get_batch"}:
+        if name not in {
+            "submit",
+            "claim",
+            "renew",
+            "finish",
+            "counts",
+            "get_job",
+            "get_batch",
+            "history",
+            "feedback",
+            "credential",
+            "change_credential",
+        }:
             raise AttributeError(name)
 
         async def call(*args, **kwargs):

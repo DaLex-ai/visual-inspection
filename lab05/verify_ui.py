@@ -161,6 +161,18 @@ def check(output, screenshot, chromium=None):
                     )
                     expect(page.locator("#reasons-block")).to_be_visible()
                     expect(page.locator("#score-label")).to_have_text("Балл / порог")
+                    expect(page.locator("#feedback-form")).to_be_visible()
+                    page.locator("#feedback-verdict").select_option("defect")
+                    page.locator("#feedback-note").fill("Test review")
+                    page.get_by_role("button", name="Сохранить").click()
+                    expect(page.locator("#feedback-message")).to_contain_text("сохранена")
+                    expect(page.locator("#history-list li")).to_have_count(4)
+                    page.reload(wait_until="domcontentloaded")
+                    expect(page.locator("#history-list li")).to_have_count(4)
+                    expect(page.locator("#history-list li").first).to_contain_text("оценено")
+                    page.locator("#history-list li").first.get_by_role("button", name="Оценить").click()
+                    expect(page.locator("#feedback-note")).to_have_value("Test review")
+                    expect(page.locator("#feedback-verdict")).to_have_value("defect")
                     assert not errors, errors
                     browser.close()
             except Exception:

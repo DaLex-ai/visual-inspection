@@ -27,7 +27,7 @@ class InspectionService:
     def __init__(self, store):
         self.store = store
 
-    async def enqueue(self, mode, recipe, key, uploads, owner):
+    async def enqueue(self, mode, recipe, key, uploads, owner, product_id=None):
         if not 1 <= len(uploads) <= MAX_BATCH:
             raise InvalidSubmission(f"Submit between 1 and {MAX_BATCH} valid images.")
         images = []
@@ -43,6 +43,6 @@ class InspectionService:
                 images.append(payload)
         with span("inspection.enqueue", recipe=recipe):
             batch, jobs, reused = await self.store.submit(
-                key, mode, recipe, None, images, owner=owner, traceparent=traceparent()
+                key, mode, recipe, None, images, owner=owner, traceparent=traceparent(), product_id=product_id
             )
         return Submission(batch_id=batch, job_ids=jobs, reused=reused)

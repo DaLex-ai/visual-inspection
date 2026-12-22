@@ -77,8 +77,24 @@
       </section>
     </div>
     <section id="history-panel" class="card history" aria-labelledby="history-title" hidden>
-      <div class="card-heading"><div><h2 id="history-title">Проверки за сеанс</h2></div></div>
+      <div class="card-heading"><div><h2 id="history-title">История проверок</h2></div></div>
       <ul id="history-list"></ul>
+      <button type="button" class="button secondary" id="history-more" hidden>Ещё проверки</button>
+      <form id="feedback-form" hidden>
+        <h3>Оценка оператора</h3>
+        <p id="feedback-target"></p>
+        <label>Фактический результат
+          <select id="feedback-verdict" required>
+            <option value="">Выбери фактический результат</option>
+            <option value="pass">Без дефекта</option>
+            <option value="defect">Дефект</option>
+            <option value="retake">Нужен новый снимок</option>
+          </select>
+        </label>
+        <label>Примечание <input id="feedback-note" maxlength="1000" type="text"></label>
+        <button type="submit" class="button secondary">Сохранить</button>
+        <p id="feedback-message" role="status"></p>
+      </form>
     </section>
   </main>
 </body>

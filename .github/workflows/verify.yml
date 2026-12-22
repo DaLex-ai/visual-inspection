@@ -57,6 +57,30 @@ jobs:
         run: uv run --locked --no-default-groups --group web python -m scripts.prepare_assets --verify
       - name: Build image
         run: docker compose build api
+      - name: Scan built Docker image
+        run: |
+          docker save -o "$RUNNER_TEMP/vi-image.tar" visual-inspection:local
+          docker run --rm -v "$RUNNER_TEMP/vi-image.tar:/scan/image.tar:ro" \
+            aquasec/trivy@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c image \
+            --input /scan/image.tar --scanners vuln --format json --exit-code 0 > image-vulnerabilities.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-vulnerabilities
+          path: image-vulnerabilities.json
+          if-no-files-found: ignore
+      - name: Block fixable critical image vulnerabilities
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path('image-vulnerabilities.json').read_text())
+          critical = [v for result in report.get('Results', [])
+                      for v in (result.get('Vulnerabilities') or [])
+                      if v.get('Severity') == 'CRITICAL' and v.get('FixedVersion')]
+          if critical:
+              raise SystemExit(f'{len(critical)} fixable critical image findings')
+          PY
       - name: Smoke-test both inspection recipes against Postgres
         run: |
           docker compose up -d --wait db api worker

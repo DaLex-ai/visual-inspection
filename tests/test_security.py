@@ -92,7 +92,10 @@ def test_legacy_migration_round_trip(tmp_path):
     sqlite_migrate(path)
     with sqlite3.connect(path) as db:
         assert db.execute("SELECT id,owner FROM batches").fetchall() == [("old", "__local__")]
-        assert db.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0002_ownership"
+        assert (
+            db.execute("SELECT version_num FROM alembic_version").fetchone()[0]
+            == "0003_inspection_operations"
+        )
     sqlite_migrate(path, "0001_baseline", downgrade=True)
     sqlite_migrate(path)
     with sqlite3.connect(path) as db:

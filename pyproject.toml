@@ -35,6 +35,7 @@ dev = [
     "ruff==0.15.20",
 ]
 tracking = [
+    "mlflow>=3.18.1",
     "mlflow-skinny>=3.18.1",
 ]
 

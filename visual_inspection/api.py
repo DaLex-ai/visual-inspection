@@ -4,12 +4,14 @@ import logging
 from time import perf_counter
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from pydantic import BaseModel, Field, ConfigDict
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 
 from .config import PROJECT, Settings
+from .recipes import load_products
 from .security import SecurityMiddleware
 from .tracing import configure_tracing, span
 from .service import InspectionService, Submission, InvalidSubmission, UploadTooLarge
@@ -19,13 +21,22 @@ from visual_inspection.logging import configure
 from visual_inspection.version import version
 from lab04.telemetry import Telemetry
 
-Recipe = Literal["bottle", "screw_bag"]
+Recipe = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,63}$")]
+
+
+class Feedback(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    verdict: Literal["pass", "defect", "retake"]
+    note: str = Field("", max_length=1000)
+
+
 Key = Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=128)]
 
 
 def create_app(settings=None):
     settings = settings or Settings.from_environment()
     store = make_backend(settings)
+    products = load_products(settings.products_file)
     telemetry = Telemetry(store.store if not settings.dsn else store)
     logger = logging.getLogger("inspection.api")
 
@@ -109,7 +120,7 @@ def create_app(settings=None):
             status_code=response,
         )
 
-    app.add_middleware(SecurityMiddleware, settings=settings)
+    app.add_middleware(SecurityMiddleware, settings=settings, store=store)
 
     @app.middleware("http")
     async def http_metrics(request, call_next):
@@ -174,7 +185,17 @@ def create_app(settings=None):
         image: Annotated[UploadFile, File()],
         idempotency_key: Key,
     ):
-        return await service.enqueue("single", recipe, idempotency_key, [image], request.state.owner)
+        product = products.get(recipe)
+        if product is None:
+            raise HTTPException(422, "Unknown product.")
+        return await service.enqueue(
+            "single",
+            product.adapter,
+            idempotency_key,
+            [image],
+            request.state.owner,
+            product_id=recipe if recipe != product.adapter else None,
+        )
 
     @app.post("/v1/batches", response_model=Submission, status_code=202)
     async def submit_batch(
@@ -183,7 +204,46 @@ def create_app(settings=None):
         images: Annotated[list[UploadFile], File()],
         idempotency_key: Key,
     ):
-        return await service.enqueue("batch", recipe, idempotency_key, images, request.state.owner)
+        product = products.get(recipe)
+        if product is None:
+            raise HTTPException(422, "Unknown product.")
+        return await service.enqueue(
+            "batch",
+            product.adapter,
+            idempotency_key,
+            images,
+            request.state.owner,
+            product_id=recipe if recipe != product.adapter else None,
+        )
+
+    @app.get("/v1/recipes")
+    async def recipes():
+        return list(products.values())
+
+    @app.get("/v1/inspections")
+    async def history(
+        request: Request,
+        limit: Annotated[int, Query(ge=1, le=100)] = 25,
+        offset: Annotated[int, Query(ge=0, le=100000)] = 0,
+    ):
+        rows = await store.history(request.state.owner, limit + 1, offset)
+        return {"items": rows[:limit], "next_offset": offset + limit if len(rows) > limit else None}
+
+    async def read_feedback(request, job_id, verdict=None, note=""):
+        row = await store.feedback(request.state.owner, job_id, verdict, note)
+        if row is None:
+            raise HTTPException(404, "Inspection not found.")
+        if row["state"] != "succeeded":
+            raise HTTPException(409, "Feedback requires a completed inspection.")
+        return row["feedback"]
+
+    @app.get("/v1/inspections/{job_id}/feedback")
+    async def get_feedback(request: Request, job_id: str):
+        return await read_feedback(request, job_id)
+
+    @app.put("/v1/inspections/{job_id}/feedback")
+    async def put_feedback(request: Request, job_id: str, feedback: Feedback):
+        return await read_feedback(request, job_id, feedback.verdict, feedback.note)
 
     @app.get("/v1/inspections/{job_id}")
     async def inspection(request: Request, job_id: str):

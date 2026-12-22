@@ -1,0 +1,4 @@
+[
+  {"id":"bottle_line_a","label":"Бутылка — линия A","adapter":"bottle"},
+  {"id":"kit_line_b","label":"Комплект — линия B","adapter":"screw_bag"}
+]

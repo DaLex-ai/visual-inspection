@@ -32,7 +32,7 @@ def test_postgres_submission_recovery_rollback_and_metrics():
         try:
             assert await store.probe()
             async with store.transaction(admission=True) as db:
-                await db.execute("TRUNCATE jobs,batches,model_history")
+                await db.execute("TRUNCATE inspection_feedback,jobs,batches,model_history")
                 await db.execute(
                     "UPDATE active_models SET version=$1 WHERE recipe='bottle'", original.version
                 )

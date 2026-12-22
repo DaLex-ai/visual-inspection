@@ -7,6 +7,7 @@ RUN uv sync --locked --no-install-project --no-default-groups --group web --grou
 RUN useradd --create-home --uid 10001 inspection
 COPY --chown=inspection:inspection . .
 RUN uv sync --locked --no-default-groups --group web --group ml
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 USER inspection
 EXPOSE 8000
 ENTRYPOINT ["sh", "/app/scripts/container-entrypoint.sh"]

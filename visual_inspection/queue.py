@@ -73,7 +73,7 @@ CREATE INDEX IF NOT EXISTS jobs_queue ON jobs (state, available_at, lease_until)
 PUBLIC_JOB = """
 SELECT jobs.id, batch_id, position, recipe, model_version, state, attempts,
        batches.created_at AS submitted_at, first_started_at, run_started_at,
-       finished_at, result, error
+       finished_at, result, error, jobs.image_sha256, coalesce(batches.product_id, jobs.recipe) AS product_id
 FROM jobs JOIN batches ON jobs.batch_id = batches.id
 """
 
@@ -99,6 +99,14 @@ class Store:
         sqlite_migrate(self.settings.database)
         with closing(self.connect()) as db:
             db.execute("PRAGMA journal_mode = WAL")
+        with self.write() as db:
+            db.executemany(
+                "INSERT OR IGNORE INTO inspection_credentials(owner,digest,operator) VALUES (?,?,?)",
+                [
+                    (name, digest, name in self.settings.operators.split(","))
+                    for name, digest in self.settings.credentials.items()
+                ],
+            )
 
     @contextmanager
     def write(self):
@@ -106,10 +114,12 @@ class Store:
             db.execute("BEGIN IMMEDIATE")
             yield db
 
-    def submit(self, key, mode, recipe, version, images, *, owner="__local__", traceparent=None):
+    def submit(
+        self, key, mode, recipe, version, images, *, owner="__local__", traceparent=None, product_id=None
+    ):
         # Retried requests remain bound to the version chosen on first submission.
         fingerprint = sha256(
-            json.dumps([mode, recipe, [sha256(image).hexdigest() for image in images]]).encode()
+            json.dumps([mode, product_id or recipe, [sha256(image).hexdigest() for image in images]]).encode()
         ).hexdigest()
         key = scoped_key(key, owner)
         with self.write() as db:
@@ -140,15 +150,15 @@ class Store:
             now = time()
             batch = uuid4().hex
             db.execute(
-                "INSERT INTO batches(id,idempotency_key,fingerprint,created_at,owner,traceparent) VALUES (?,?,?,?,?,?)",
-                (batch, key, fingerprint, now, owner, traceparent),
+                "INSERT INTO batches(id,idempotency_key,fingerprint,created_at,owner,traceparent,product_id) VALUES (?,?,?,?,?,?,?)",
+                (batch, key, fingerprint, now, owner, traceparent, product_id),
             )
             job_ids = [uuid4().hex for _ in images]
             db.executemany(
-                """INSERT INTO jobs (id,batch_id,position,recipe,model_version,state,payload,available_at)
-                   VALUES (?,?,?,?,?,'queued',?,?)""",
+                """INSERT INTO jobs (id,batch_id,position,recipe,model_version,state,payload,available_at,image_sha256)
+                   VALUES (?,?,?,?,?,'queued',?,?,?)""",
                 [
-                    (job, batch, n, recipe, version, image, now)
+                    (job, batch, n, recipe, version, image, now, sha256(image).hexdigest())
                     for n, (job, image) in enumerate(zip(job_ids, images))
                 ],
             )
@@ -258,3 +268,53 @@ class Store:
         with closing(self.connect()) as db:
             counts = db.execute("SELECT state, count(*) FROM jobs GROUP BY state").fetchall()
         return {row[0]: row[1] for row in counts}
+
+    def credential(self, owner):
+        with closing(self.connect()) as db:
+            row = db.execute(
+                "SELECT digest,operator,revoked FROM inspection_credentials WHERE owner=?", (owner,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def change_credential(self, owner, digest):
+        with self.write() as db:
+            return (
+                db.execute(
+                    "UPDATE inspection_credentials SET digest=coalesce(?,digest), revoked=? WHERE owner=?",
+                    (digest, digest is None, owner),
+                ).rowcount
+                == 1
+            )
+
+    def history(self, owner, limit, offset):
+        with closing(self.connect()) as db:
+            rows = db.execute(
+                """SELECT jobs.id, jobs.recipe, coalesce(batches.product_id, jobs.recipe) AS product_id,
+                   jobs.model_version, jobs.state, jobs.image_sha256, batches.created_at AS submitted_at, jobs.finished_at,
+                   json_extract(jobs.result,'$.status') AS status, f.verdict AS feedback
+                   FROM jobs JOIN batches ON jobs.batch_id=batches.id
+                   LEFT JOIN inspection_feedback f ON jobs.id=f.job_id
+                   WHERE batches.owner=? ORDER BY batches.created_at DESC, jobs.id DESC LIMIT ? OFFSET ?""",
+                (owner, limit, offset),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def feedback(self, owner, job_id, verdict=None, note=""):
+        with self.write() as db:
+            job = db.execute(
+                "SELECT jobs.state FROM jobs JOIN batches ON jobs.batch_id=batches.id WHERE jobs.id=? AND batches.owner=?",
+                (job_id, owner),
+            ).fetchone()
+            if not job:
+                return None
+            if job["state"] != "succeeded":
+                return {"state": job["state"]}
+            if verdict is not None:
+                db.execute(
+                    """INSERT INTO inspection_feedback(job_id,verdict,note,updated_at) VALUES (?,?,?,?)
+                       ON CONFLICT(job_id) DO UPDATE SET verdict=excluded.verdict,note=excluded.note,
+                       updated_at=excluded.updated_at""",
+                    (job_id, verdict, note, time()),
+                )
+            row = db.execute("SELECT * FROM inspection_feedback WHERE job_id=?", (job_id,)).fetchone()
+            return {"state": "succeeded", "feedback": dict(row) if row else None}

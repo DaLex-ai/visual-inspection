@@ -16,11 +16,11 @@ UPLOAD = {"/v1/inspections", "/v1/batches"}
 
 
 class SecurityMiddleware:
-    def __init__(self, app, settings):
+    def __init__(self, app, settings, store):
         self.app = app
         self.settings = settings
         self.users = settings.credentials
-        self.operators = set(filter(None, settings.operators.split(",")))
+        self.store = store
         self.windows = {}
         self.uploads = 0
 
@@ -60,12 +60,18 @@ class SecurityMiddleware:
                     401, "Authentication required", {"WWW-Authenticate": 'Basic realm="Visual Inspection"'}
                 )
             actual = hashlib.sha256(token.encode()).hexdigest()
-            expected = self.users.get(owner, "0" * 64)
-            if not hmac.compare_digest(actual, expected) or owner not in self.users:
+            from .backend import DATABASE_ERRORS
+
+            try:
+                account = await self.store.credential(owner)
+            except DATABASE_ERRORS:
+                return await reject(503, "Authentication unavailable")
+            expected = account["digest"] if account else "0" * 64
+            if not hmac.compare_digest(actual, expected) or not account or account["revoked"]:
                 return await reject(
                     401, "Authentication required", {"WWW-Authenticate": 'Basic realm="Visual Inspection"'}
                 )
-            if path in OPERATOR and owner not in self.operators:
+            if path in OPERATOR and not account["operator"]:
                 return await reject(403, "Operator access required")
 
         scope.setdefault("state", {})["owner"] = owner
@@ -80,12 +86,19 @@ class SecurityMiddleware:
                 )
             self.windows[owner] = start, count + 1
 
-        if scope["method"] == "POST" and path in UPLOAD:
+        feedback = (
+            scope["method"] == "PUT" and path.startswith("/v1/inspections/") and path.endswith("/feedback")
+        )
+        if (scope["method"] == "POST" and path in UPLOAD) or feedback:
             origin = headers.get(b"origin")
             expected_origin = scope["scheme"].encode() + b"://" + headers.get(b"host", b"")
             if origin is not None and origin != expected_origin:
                 return await reject(403, "Cross-origin upload denied")
-            limit = (MAX_BATCH if path.endswith("/batches") else 1) * MAX_IMAGE_BYTES + 128 * 1024
+            limit = (
+                16 * 1024
+                if feedback
+                else (MAX_BATCH if path.endswith("/batches") else 1) * MAX_IMAGE_BYTES + 128 * 1024
+            )
             length = headers.get(b"content-length", b"")
             if length and (not length.isdigit() or len(length) > 20):
                 return await reject(400, "Invalid Content-Length")

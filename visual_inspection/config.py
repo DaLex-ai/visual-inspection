@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     environment: Literal["local", "production"] = "local"
     users: SecretStr = SecretStr("{}")
     operators: str = ""
+    products_file: Path | None = None
     requests_per_minute: Annotated[int, Field(ge=0)] = 300
     upload_timeout: Annotated[float, Field(gt=0, allow_inf_nan=False)] = 15
     upload_slots: Annotated[int, Field(gt=0)] = 4

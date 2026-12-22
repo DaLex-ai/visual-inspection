@@ -15,6 +15,9 @@ const labels = {
   washer: ["Шайба", "шайбы", "#ff9adb", 2],
 };
 const recipes = {bottle: "Бутылка", screw_bag: "Комплект деталей"};
+const adapters = {bottle: "bottle", screw_bag: "screw_bag"};
+let historyOffset = null;
+let feedbackJob = null;
 const sources = {bottle: "· синтетика", screw_bag: "· синтетика"};
 const stateLabels = {pass: "Тревоги нет", needs_review: "Нужна проверка", retake_required: "Нужна пересъёмка"};
 const number = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 3});
@@ -56,7 +59,7 @@ function displayPhoto(file, example) {
   image.src = photoUrl;
   frame.hidden = false;
   get("preview-placeholder").hidden = true;
-  get("photo-label").textContent = example ? "Демонстрационный снимок " + sources[recipe.value] : file.name;
+  get("photo-label").textContent = example ? "Демонстрационный снимок " + sources[adapters[recipe.value]] : file.name;
 }
 
 async function loadExample() {
@@ -66,7 +69,7 @@ async function loadExample() {
   frame.hidden = true;
   get("preview-placeholder").hidden = false;
   get("photo-label").textContent = "Загрузка примера…";
-  const name = recipe.value + ".png";
+  const name = adapters[recipe.value] + ".png";
   try {
     const response = await fetch("/ui-examples/" + name);
     if (!response.ok) throw new Error("Файл примера недоступен.");
@@ -182,6 +185,7 @@ function showResult(row) {
   get("evidence-bar").hidden = !result.local_heatmap;
   get("points-control").hidden = !result.coordinates;
   addHistory(row);
+  selectFeedback(row);
   prepareHeatmap(result.local_heatmap);
   draw();
 }
@@ -200,7 +204,7 @@ function renderInspection(version) {
   get("version").textContent = version;
 }
 
-function addHistory(row) {
+function addHistory(row, append = false) {
   const list = get("history-list");
   if (!Array.from(list.children).some((li) => li.dataset.id === row.id)) {
     const item = document.createElement("li");
@@ -208,17 +212,90 @@ function addHistory(row) {
     const stamp = document.createElement("small");
     const link = document.createElement("a");
     item.dataset.id = row.id;
-    name.textContent = recipes[row.recipe] + " · " + stateLabels[result.status];
-    stamp.textContent = new Date(row.finished_at * 1000).toLocaleTimeString("ru-RU", {hour: "2-digit", minute: "2-digit"});
+    name.textContent = (recipes[row.product_id || row.recipe] || row.product_id || row.recipe) + " · " +
+      (stateLabels[row.status || row.result?.status] || row.state) + (row.feedback ? " · оценено" : "");
+    stamp.textContent = new Date((row.finished_at || row.submitted_at) * 1000).toLocaleString("ru-RU");
     link.href = "/v1/inspections/" + row.id;
     link.target = "_blank";
     link.rel = "noopener";
     link.textContent = "JSON ↗";
     item.append(name, stamp, link);
-    list.prepend(item);
-    if (list.children.length > 8) list.lastChild.remove();
+    if (row.state === "succeeded") {
+      const review = document.createElement("button");
+      review.type = "button";
+      review.className = "button ghost";
+      review.textContent = "Оценить";
+      review.addEventListener("click", () => selectFeedback(row));
+      item.append(review);
+    }
+    if (append) list.append(item); else list.prepend(item);
   }
   get("history-panel").hidden = false;
+}
+
+async function loadHistory(reset = true) {
+  try {
+    const data = await fetch("/v1/inspections?limit=8&offset=" + (reset ? 0 : historyOffset),
+      {cache: "no-store"}).then(jsonResponse);
+    if (reset) get("history-list").replaceChildren();
+    for (const row of data.items) addHistory(row, true);
+    historyOffset = data.next_offset;
+    get("history-more").hidden = historyOffset === null;
+  } catch (error) {
+    get("feedback-message").textContent = error.message;
+  }
+}
+
+async function selectFeedback(row) {
+  const selected = row.id;
+  feedbackJob = selected;
+  get("feedback-form").hidden = false;
+  get("feedback-target").textContent = "Проверка " + selected.slice(0, 12);
+  get("feedback-note").value = "";
+  get("feedback-message").textContent = "Загрузка…";
+  try {
+    const feedback = await fetch("/v1/inspections/" + selected + "/feedback").then(jsonResponse);
+    if (feedbackJob !== selected) return;
+    get("feedback-verdict").value = feedback?.verdict || "";
+    get("feedback-note").value = feedback?.note || "";
+    get("feedback-message").textContent = feedback ? "Оценка сохранена" : "";
+  } catch (error) {
+    if (feedbackJob === selected) get("feedback-message").textContent = error.message;
+  }
+}
+
+get("feedback-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const selected = feedbackJob;
+  if (!selected) return;
+  try {
+    await fetch("/v1/inspections/" + selected + "/feedback", {
+      method: "PUT", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({verdict: get("feedback-verdict").value, note: get("feedback-note").value})
+    }).then(jsonResponse);
+    if (feedbackJob === selected) get("feedback-message").textContent = "Оценка сохранена";
+    await loadHistory();
+  } catch (error) {
+    get("feedback-message").textContent = error.message;
+  }
+});
+get("history-more").addEventListener("click", () => loadHistory(false));
+
+async function loadProducts() {
+  try {
+    const products = await fetch("/v1/recipes").then(jsonResponse);
+    const previous = recipe.value;
+    recipe.replaceChildren();
+    for (const product of products) {
+      recipes[product.id] = product.label;
+      adapters[product.id] = product.adapter;
+      const option = document.createElement("option");
+      option.value = product.id;
+      option.textContent = product.label;
+      recipe.append(option);
+    }
+    recipe.value = previous;
+  } catch { /* Built-in options remain available. */ }
 }
 
 function prepareHeatmap(data) {
@@ -368,4 +445,4 @@ dropZone.addEventListener("drop", (event) => {
 });
 updateConnection();
 setInterval(updateConnection, 10000);
-loadExample();
+loadProducts().then(() => { loadExample(); loadHistory(); });

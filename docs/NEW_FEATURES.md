@@ -57,7 +57,7 @@ an existing account. Use URL-safe credentials for Compose DSN interpolation.
 Set `INSPECTION_REQUESTS_PER_MINUTE` (default 300), upload slots (default 4)
 and upload timeout (default 15s) as required. Protected requests use Basic auth.
 User credentials and production DB configuration are validated at startup.
-Health probes remain public and return minimal production details.
+Health probes remain public and return minimal production details. The operations update seeds account digests and roles in the database; existing accounts are not overwritten on startup. See [Operations and model lifecycle](OPERATIONS_AND_MLOPS.md) for credential rotation and revocation without API restart.
 
 API checks request bytes before multipart parsing, rejects cross-origin uploads,
 checks actual decoded JPEG/PNG and pixel limits, isolates results and idempotency

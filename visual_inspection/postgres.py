@@ -45,6 +45,13 @@ class PostgresStore:
                 list(model_versions().items()),
             )
 
+            await conn.executemany(
+                "INSERT INTO inspection_credentials(owner,digest,operator) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
+                [
+                    (name, digest, name in self.settings.operators.split(","))
+                    for name, digest in self.settings.credentials.items()
+                ],
+            )
         self.initialized = True
 
     @asynccontextmanager
@@ -76,10 +83,12 @@ class PostgresStore:
             self.settings.max_attempts,
         )
 
-    async def submit(self, key, mode, recipe, version, images, *, owner="__local__", traceparent=None):
+    async def submit(
+        self, key, mode, recipe, version, images, *, owner="__local__", traceparent=None, product_id=None
+    ):
         key = scoped_key(key, owner)
         fingerprint = sha256(
-            json.dumps([mode, recipe, [sha256(image).hexdigest() for image in images]]).encode()
+            json.dumps([mode, product_id or recipe, [sha256(image).hexdigest() for image in images]]).encode()
         ).hexdigest()
         async with self.transaction(admission=True) as conn:
             old = await conn.fetchrow(
@@ -102,19 +111,20 @@ class PostgresStore:
             batch = uuid4().hex
             ids = [uuid4().hex for _ in images]
             await conn.execute(
-                "INSERT INTO batches(id,idempotency_key,fingerprint,created_at,owner,traceparent) VALUES ($1,$2,$3,$4,$5,$6)",
+                "INSERT INTO batches(id,idempotency_key,fingerprint,created_at,owner,traceparent,product_id) VALUES ($1,$2,$3,$4,$5,$6,$7)",
                 batch,
                 key,
                 fingerprint,
                 now,
                 owner,
                 traceparent,
+                product_id,
             )
             await conn.executemany(
-                """INSERT INTO jobs (id,batch_id,position,recipe,model_version,state,payload,available_at)
-                   VALUES ($1,$2,$3,$4,$5,'queued',$6,$7)""",
+                """INSERT INTO jobs (id,batch_id,position,recipe,model_version,state,payload,available_at,image_sha256)
+                   VALUES ($1,$2,$3,$4,$5,'queued',$6,$7,$8)""",
                 [
-                    (job, batch, n, recipe, version, image, now)
+                    (job, batch, n, recipe, version, image, now, sha256(image).hexdigest())
                     for n, (job, image) in enumerate(zip(ids, images))
                 ],
             )
@@ -283,3 +293,58 @@ class PostgresStore:
                 *map(float, BUCKETS),
             )
         return states, terminal, delays
+
+    async def credential(self, owner):
+        row = await self.pool.fetchrow(
+            "SELECT digest,operator,revoked FROM inspection_credentials WHERE owner=$1", owner
+        )
+        return dict(row) if row else None
+
+    async def change_credential(self, owner, digest):
+        return (
+            await self.pool.fetchval(
+                "UPDATE inspection_credentials SET digest=coalesce($1,digest), revoked=$2 WHERE owner=$3 RETURNING true",
+                digest,
+                digest is None,
+                owner,
+            )
+            is True
+        )
+
+    async def history(self, owner, limit, offset):
+        rows = await self.pool.fetch(
+            """SELECT jobs.id, jobs.recipe, coalesce(batches.product_id, jobs.recipe) AS product_id,
+               jobs.model_version, jobs.state, jobs.image_sha256, batches.created_at AS submitted_at, jobs.finished_at,
+               jobs.result::jsonb->>'status' AS status, f.verdict AS feedback
+               FROM jobs JOIN batches ON jobs.batch_id=batches.id
+               LEFT JOIN inspection_feedback f ON jobs.id=f.job_id
+               WHERE batches.owner=$1 ORDER BY batches.created_at DESC, jobs.id DESC LIMIT $2 OFFSET $3""",
+            owner,
+            limit,
+            offset,
+        )
+        return [dict(row) for row in rows]
+
+    async def feedback(self, owner, job_id, verdict=None, note=""):
+        async with self.transaction() as conn:
+            state = await conn.fetchval(
+                "SELECT jobs.state FROM jobs JOIN batches ON jobs.batch_id=batches.id WHERE jobs.id=$1 AND batches.owner=$2",
+                job_id,
+                owner,
+            )
+            if state is None:
+                return None
+            if state != "succeeded":
+                return {"state": state}
+            if verdict is not None:
+                await conn.execute(
+                    """INSERT INTO inspection_feedback(job_id,verdict,note,updated_at) VALUES ($1,$2,$3,$4)
+                       ON CONFLICT(job_id) DO UPDATE SET verdict=excluded.verdict,note=excluded.note,
+                       updated_at=excluded.updated_at""",
+                    job_id,
+                    verdict,
+                    note,
+                    await self.now(conn),
+                )
+            row = await conn.fetchrow("SELECT * FROM inspection_feedback WHERE job_id=$1", job_id)
+            return {"state": state, "feedback": dict(row) if row else None}

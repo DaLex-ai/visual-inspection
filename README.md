@@ -1,14 +1,14 @@
 # Visual Inspection
 
-A computer vision portfolio project for localizing defects in bottles and checking the contents of hardware kits. Upload a photo to see the inspection result, an anomaly heatmap and, for kits, part counts and suspected missing or extra components.
+Проект по компьютерному зрению для локализации дефектов бутылок и проверки комплектации наборов крепежа. По загруженной фотографии система определяет результат проверки, строит тепловую карту аномалий, а для наборов крепежа также подсчитывает детали и указывает возможные недостающие или лишние компоненты.
 
-![Hardware kit inspection with a heatmap, part counts and the model report](docs/inspection-demo.png)
+![Проверка комплекта деталей: тепловая карта, количество деталей и отчёт модели](docs/inspection-demo.png)
 
-The screenshot uses the bundled synthetic kit example. The benchmark results below use MVTec test images.
+На скриншоте показан синтетический пример комплекта из репозитория. Приведённые ниже метрики получены на тестовых изображениях MVTec.
 
-## Quick start
+## Быстрый запуск
 
-Install Docker with Compose and [Git LFS](https://git-lfs.com/). Run these commands from a terminal.
+Установите Docker с Compose и [Git LFS](https://git-lfs.com/). Выполните в терминале:
 
 ```bash
 git lfs install
@@ -19,18 +19,18 @@ docker compose build api
 docker compose up -d --wait
 ```
 
-Open [the inspection screen](http://127.0.0.1:8000). Select **Бутылка** (bottle) or **Комплект деталей** (hardware kit) and click **Проверить снимок** (inspect photo). Use the loaded example to start. For the kit, the result also shows component counts. The first worker startup may download the pretrained ResNet-18 feature extractor, so the first result can take longer. The examples, trained checkpoints and runtime config come from the clone. The full datasets are needed only to reproduce training or evaluation.
+Откройте [интерфейс проверки](http://127.0.0.1:8000). Выберите **Бутылка** или **Комплект деталей** и нажмите **Проверить снимок**. Для начала можно использовать уже загруженный пример. При проверке комплекта в результатах отображается количество деталей. При первом запуске воркер может скачать предобученный экстрактор признаков ResNet-18, поэтому обработка первого снимка иногда занимает больше времени. Примеры, обученные веса и конфигурация входят в репозиторий. Полные датасеты нужны только для воспроизведения обучения или оценки моделей.
 
 ```bash
 docker compose exec -T api python -m scripts.smoke_demo
 docker compose down
 ```
 
-The smoke check submits both bundled examples to the live worker and verifies the returned evidence. If either job stays queued, inspect `docker compose logs worker`. If checkpoint files are missing or contain Git LFS pointers, run `git lfs pull` again. The optional command `python -m scripts.prepare_assets --verify` checks both bundled SHA-256 digests.
+Проверочный скрипт отправляет оба демонстрационных изображения работающему воркеру и проверяет полученные результаты. Если задание остаётся в очереди, посмотрите логи: `docker compose logs worker`. Если файлы весов отсутствуют или содержат указатели Git LFS, повторно выполните `git lfs pull`. Для проверки контрольных сумм SHA-256 обоих комплектов весов можно использовать команду `python -m scripts.prepare_assets --verify`.
 
-### Run without Docker
+### Запуск без Docker
 
-With Python 3.11 or 3.12 and uv, install the bundled checkpoints and launch the API and worker with SQLite.
+При наличии Python 3.11 или 3.12 и uv установите веса моделей и запустите API и воркер с SQLite:
 
 ```bash
 uv sync --locked --group ml
@@ -38,30 +38,33 @@ uv run --locked --group ml python -m scripts.prepare_assets --local
 uv run --locked --group ml python -m lab05.launch --db runtime/demo.sqlite3 --open
 ```
 
-## Results and limitations
+## Результаты и ограничения
 
-| Test | Result |
+| Эксперимент | Результат |
 |---|---|
-| Bottle anomaly detection on 83 MVTec AD images | Image AP **0.998**. At the frozen threshold, **62/63** defects detected and **1/20** normal images flagged. |
-| Hardware kit inspection on MVTec LOCO AD | Combined detector found **43/137** logical and **16/82** structural anomalies, with **4/122** false alerts. |
-| Bottle exposure correction at 65% brightness | False alerts fell from **20/20 to 1/20**, while detected defects fell from **63/63 to 62/63**. Decisions on the original 83 images were identical. |
-| Sharpness screening at 65% brightness | Contrast normalization passed **402/424** frames to the model, up from **0/424**. Both methods requested retakes for all frames under the tested Gaussian blur. |
+| Обнаружение дефектов бутылок на 83 изображениях MVTec AD | Image AP **0,998**. При зафиксированном пороге обнаружено **62/63** дефектов и отмечено **1/20** нормальных изображений. |
+| Проверка комплектов крепежа на MVTec LOCO AD | Комбинированная модель обнаружила **43/137** логических и **16/82** структурных аномалий при **4/122** ложных срабатываниях. |
+| Коррекция экспозиции бутылок при яркости 65% | Число ложных срабатываний снизилось с **20/20 до 1/20**, число обнаруженных дефектов — с **63/63 до 62/63**. Решения на исходных 83 изображениях не изменились. |
+| Контроль резкости при яркости 65% | Нормализация контраста пропустила на проверку моделью **402/424** кадров вместо **0/424**. При использованном гауссовом размытии оба метода требовали переснять все кадры. |
 
-The kit detector still misses many defects. Exposure and blur were simulated, and the optional exposure correction was calibrated for bottles photographed against a bright background. The sharpness check is opt-in. The original bottle detector stays active by default. See the [bottle baseline](baseline/mvtec-bottle/README.md), [kit experiment](lab02/README.md) and [evaluation and rollout reports](lab04/README.md).
+Модель проверки комплектов пока пропускает значительную часть дефектов. Изменения экспозиции и размытие моделировались искусственно, а дополнительная коррекция экспозиции настраивалась на фотографиях бутылок на светлом фоне. Контроль резкости включается по необходимости. По умолчанию используется исходная модель для бутылок. Подробнее: [базовый эксперимент с бутылками](baseline/mvtec-bottle/README.md), [проверка комплектации](lab02/README.md), [оценка и внедрение моделей](lab04/README.md).
 
-In an exploratory pilot, one participant completed 20 different items per mode. Median review time changed from 2.499 s manually to 2.153 s with suggestions. Missed defects increased from 3/10 to 4/10. The fixed order and different item sets limit what the comparison can establish.
+В предварительном пользовательском эксперименте один участник проверял по 20 разных изделий в каждом режиме. Медианное время проверки составило 2,499 с вручную и 2,153 с с подсказками системы. Число пропущенных дефектов выросло с 3/10 до 4/10. Фиксированный порядок режимов и разные наборы изделий ограничивают достоверность сравнения.
 
-## Architecture and verification
+## Архитектура и тестирование
 
-The FastAPI service submits jobs to PostgreSQL. A CPU worker claims each job with a durable lease and runs its pinned model version. The browser polls for the result. The model registry supports promotion and rollback, and Prometheus exposes operational counts and latency. Under SQLite the native launcher shares the same API and worker flow for local development.
+Сервис FastAPI записывает задания в PostgreSQL. CPU-воркер резервирует задание на ограниченное время и выполняет инференс с закреплённой версией модели. Интерфейс периодически запрашивает результат. Реестр моделей поддерживает переключение версий и откат, а Prometheus собирает метрики работы сервиса и задержек. При локальной разработке запуск с SQLite использует тот же API и схему работы воркера.
 
-| Endpoint | Purpose |
+| Эндпоинт | Назначение |
 |---|---|
-| `GET /healthz` | Liveness without a database call |
-| `GET /api/v1/version` | Installed package version |
-| `GET /api/v1/health` | Database round trip, version and latency |
-| `GET /v1/models` | Model catalogue, active releases and rollout history |
-| `GET /metrics` | Request, queue, alert, retake and duration metrics |
+| `GET /healthz` | Проверка доступности сервиса без обращения к БД |
+| `GET /api/v1/version` | Версия установленного приложения |
+| `GET /api/v1/health` | Проверка соединения с БД, версия и задержка |
+| `GET /v1/models` | Каталог моделей, активные версии и история переключений |
+| `GET /v1/recipes` | Настроенные профили продукции и поддерживаемые адаптеры |
+| `GET /v1/inspections` | История проверок текущего пользователя с постраничной выдачей |
+| `GET/PUT /v1/inspections/{job_id}/feedback` | Просмотр и корректировка результата завершённой проверки |
+| `GET /metrics` | Метрики запросов, очереди, срабатываний, повторной съёмки и длительности обработки |
 
 ```bash
 uv sync --locked
@@ -70,11 +73,30 @@ uv run --locked pre-commit run --all-files
 uv run --locked pytest --cov --cov-report=term-missing
 ```
 
-Set `TEST_POSTGRES_DSN` to a disposable PostgreSQL database to include the Postgres integration test. CI verifies the checkpoints and executes real inference for both bundled examples against the built image and PostgreSQL. Validated images for `main` use SHA tags in GHCR. Release tags are checked against the application version.
+Для запуска интеграционного теста PostgreSQL задайте `TEST_POSTGRES_DSN`, указав отдельную тестовую базу данных. CI проверяет контрольные суммы весов, сканирует зависимости Python и собранный Docker-образ (Trivy), а также выполняет реальный инференс обоих демонстрационных примеров с PostgreSQL. Сборка не проходит при обнаружении критических уязвимостей образа с доступным исправлением; остальные находки сохраняются в отчёте. Проверенные образы ветки `main` публикуются в GHCR с тегами SHA коммитов. Теги релизов сверяются с версией приложения.
 
-The demo checkpoints and their provenance are documented in [demo-assets](demo-assets/README.md). The datasets are available from [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad) and [MVTec LOCO AD](https://www.mvtec.com/research-teaching/datasets/mvtec-loco-ad).
+Демонстрационные веса и их происхождение описаны в [demo-assets](demo-assets/README.md). Исходные датасеты: [MVTec AD](https://www.mvtec.com/research-teaching/datasets/mvtec-ad) и [MVTec LOCO AD](https://www.mvtec.com/research-teaching/datasets/mvtec-loco-ad).
 
+## Архитектурные улучшения и безопасность
 
-## New features and security
+API и воркер вынесены в пакет `visual_inspection`, экспериментальные модули сохранены для воспроизведения результатов. Миграции Alembic, защищённое развёртывание, трассировка и Grafana, MLflow, эксперимент по калибровке и результаты нагрузочной проверки приёма запросов описаны в [документации](docs/NEW_FEATURES.md).
 
-The application's API and worker now live in `visual_inspection` while the experiment modules stay reproducible. See [New features and verification](docs/NEW_FEATURES.md) for Alembic migrations, protected deployments, tracing/Grafana, MLflow tracking, the calibration experiment and the measured admission benchmark.
+## Эксплуатация и жизненный цикл моделей
+
+- Настраиваемые профили продукции, постоянная история проверок и обратная связь с возможностью корректировки результата. Исходные изображения удаляются после инференса; сохраняется их хеш, а не обучающий датасет.
+- Ротация и отзыв пользовательских токенов без перезапуска API, изоляция результатов по владельцу. Для удалённого доступа требуется HTTPS.
+- Воспроизводимый pipeline обучения: проверка целостности датасета и отсутствия точных дубликатов между выборками, регистрация экспериментов и версий моделей в MLflow, явная активация проверенной версии с контролем происхождения и целостности артефактов. Кандидаты, не прошедшие критерии допуска, не развёртываются.
+- Нагрузочные тесты реального инференса с измерением задержек очереди, работы воркеров и времени обработки запроса.
+
+### Эксперименты с моделью проверки комплектов
+
+| Метрика на MVTec LOCO AD | Активная модель | Кандидат после переобучения |
+|---|---:|---:|
+| Логические аномалии | 43/137 | 61/137 |
+| Структурные аномалии | 16/82 | 16/82 |
+| Полнота обнаружения дефектов (Recall) | 26,9% (59/219) | 35,2% (77/219) |
+| Ложные срабатывания | 4/122 | 3/122 |
+
+Кандидат зарегистрирован в MLflow, но не активирован. Официальная тестовая выборка уже использовалась для разработки, поэтому эти результаты являются историческим сравнением, а не независимой оценкой качества. Для допуска новой модели требуется независимая проверка.
+
+Инструкции по настройке профилей продукции, управлению токенами, обучению, запуску MLflow Server, активации моделей, тестированию под нагрузкой и результаты проверок безопасности приведены в [документации по эксплуатации и MLOps](docs/OPERATIONS_AND_MLOPS.md). Перед обновлением существующей базы данных следует создать резервную копию.

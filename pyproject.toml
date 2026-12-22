@@ -44,7 +44,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["visual_inspection*", "lab01*", "lab02*", "lab03*", "lab04*", "lab05*"]
+include = ["visual_inspection*", "lab01*", "lab02*", "lab03*", "lab04*", "lab05*", "scripts*"]
 
 [tool.uv]
 default-groups = ["web", "dev"]
